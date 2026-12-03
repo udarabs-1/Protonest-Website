@@ -1,7 +1,8 @@
 import { getServerSideSitemap, type ISitemapField } from 'next-sitemap';
 import { getCmsBlogs } from '@/lib/cms-blogs';
+import { getPortfolio } from '@/lib/cms-portfolio';
 
-// Blog posts from the CMS for search engines. Listed in robots.txt and sitemap.xml by
+// Blog posts and portfolio items from the CMS for search engines. Listed in robots.txt and sitemap.xml by
 // next-sitemap (see next-sitemap.config.js), and updated hourly so new posts are found
 // without rebuilding the site.
 export const revalidate = 3600;
@@ -20,6 +21,20 @@ export async function GET() {
             changefreq: 'monthly',
             priority: 0.7,
         }));
+
+    const init = { next: { revalidate: 3600 } };
+    for (const kind of ['project', 'research'] as const) {
+        const items = await getPortfolio(kind, init).catch(() => []);
+        for (const item of items) {
+            if (!item.slug || item.no_index) continue;
+            fields.push({
+                loc: `https://protonest.co/portfolio/${kind}/${encodeURIComponent(item.slug)}`,
+                lastmod: new Date(item.updated_at || item.created_at).toISOString(),
+                changefreq: 'monthly',
+                priority: 0.6,
+            });
+        }
+    }
 
     return getServerSideSitemap(fields);
 }
