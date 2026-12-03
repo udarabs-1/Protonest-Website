@@ -98,7 +98,7 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
             placeholder={item.cover_blur ? "blur" : "empty"}
             blurDataURL={item.cover_blur}
             unoptimized={skipImageOptimization(src)}
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.02]"
           />
         )}
       </Link>
