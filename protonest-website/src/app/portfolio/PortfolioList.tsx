@@ -47,10 +47,10 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-[49px] min-w-[145px] cursor-pointer appearance-none rounded-full border py-0 pl-6 pr-11 font-poppins text-[16px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
+        className={`h-[49px] cursor-pointer appearance-none rounded-full border py-0 pl-6 pr-11 font-poppins text-[16px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
           value
-            ? "border-black bg-black text-white"
-            : "border-transparent bg-[#f2f2f2] text-black hover:bg-[#e9e9e9]"
+            ? "w-auto border-black bg-black text-white"
+            : "w-[145px] border-transparent bg-[#f2f2f2] text-black hover:bg-[#e9e9e9]"
         }`}
       >
         <option value="">{label}</option>
@@ -74,24 +74,26 @@ function FilterSelect({
   );
 }
 
-// One project, like rootcode.ai/portfolio: wide picture, client, big title, text, "Read More"
+// One project, like rootcode.ai/portfolio (sizes measured there): the picture at its own 16:9 shape
+// so nothing in it is cut off, then
+// client logo, title, text and "Read More". Picture and text sit side by side from 1280px.
 function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; index: number }) {
   const src = item.cover_image || item.cover_card;
   const href = itemHref(kind, item.slug);
 
   return (
-    <article className="group">
+    <article className="group grid grid-cols-1 gap-x-6 xl:grid-cols-2 xl:items-center">
       <Link
         href={href}
         aria-label={item.title}
-        className="relative block aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] md:rounded-[30px] lg:aspect-[5/2] lg:rounded-[30px]"
+        className="relative block aspect-[16/9] w-full overflow-hidden rounded-[30px] bg-[#f1f0f6]"
       >
         {src && (
           <Image
             src={src}
             alt={item.title}
             fill
-            sizes="(min-width: 1500px) 1430px, 100vw"
+            sizes="(min-width: 1280px) 50vw, 100vw"
             priority={index === 0}
             placeholder={item.cover_blur ? "blur" : "empty"}
             blurDataURL={item.cover_blur}
@@ -101,8 +103,7 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
         )}
       </Link>
 
-      {/* Sizes measured on rootcode.ai/portfolio */}
-      <div className="mt-10">
+      <div className="mt-10 xl:mt-0">
         {item.client_logo ? (
           <Image
             src={item.client_logo}
@@ -110,10 +111,10 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
             width={200}
             height={35}
             unoptimized={skipImageOptimization(item.client_logo)}
-            className="h-[35px] w-auto object-contain"
+            className="h-[35px] w-auto object-contain xl:h-[50px]"
           />
         ) : item.client ? (
-          <p className="font-poppins text-[14px] font-medium uppercase leading-[35px] tracking-[0.08em] text-[#57534e]">
+          <p className="font-poppins text-[14px] font-medium uppercase leading-[35px] tracking-[0.08em] text-[#57534e] xl:leading-[50px]">
             {item.client}
           </p>
         ) : null}
@@ -270,41 +271,19 @@ export default function PortfolioList({ projects, research, testimonials }: Prop
       <PortfolioJsonLd />
       <Navbar />
 
-      {/* Header, filters and projects: 1430px wide like rootcode.ai/portfolio, centred */}
-      <div className={PAGE_EDGE}>
-        <div className="mx-auto w-full max-w-[1430px]">
-          {/* Header */}
-          <header className="pt-10 lg:pt-14">
-            <h1 className="font-poppins text-[32px] font-semibold leading-tight text-black">Portfolio</h1>
-            <p className="mt-3 font-poppins text-[16px] font-medium leading-[21px] text-[#57534e]">
-              Explore the portfolio of projects delivered by Protonest.
-            </p>
+      {/* Filters and projects in a white rounded card on grey, like rootcode.ai/portfolio:
+          112px side margin and 40px padding on laptops and bigger */}
+      <div className="bg-[#f4f4f5] px-3 pb-10 pt-4 md:px-8 lg:px-[112px] lg:pb-16 lg:pt-6">
+        <div className="rounded-[30px] bg-white px-4 py-6 md:rounded-[40px] lg:p-10">
+          {/* Heading for search engines and screen readers; the design shows no heading */}
+          <header className="sr-only">
+            <h1>Portfolio</h1>
+            <p>Explore the portfolio of projects delivered by Protonest.</p>
           </header>
 
           {/* Filters */}
-          <div className="pb-8 pt-8 lg:pb-12 lg:pt-10">
-            <div className="flex flex-wrap items-center gap-3">
-              {research.length > 0 && (
-                <div className="mr-2 inline-flex rounded-full bg-[#f3f2f8] p-1">
-                  {(["projects", "research"] as Kind[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        setKind(option);
-                        setIndustry("");
-                        setRegion("");
-                        updateUrl({ kind: option, industry: "", region: "" });
-                      }}
-                      className={`h-9 rounded-full px-5 font-poppins text-[14px] font-medium capitalize transition-colors ${
-                        kind === option ? "bg-white text-[#3b3b45] shadow-sm" : "text-[#8a8a95] hover:text-[#3b3b45]"
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              )}
+          <div className="pb-8">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <span className="font-poppins text-[16px] leading-6 text-black">Filters:</span>
               {industryOptions.length > 0 && (
                 <FilterSelect
@@ -337,13 +316,34 @@ export default function PortfolioList({ projects, research, testimonials }: Prop
                   Clear filters
                 </button>
               )}
+              {research.length > 0 && (
+                <div className="inline-flex rounded-full bg-[#f2f2f2] p-1 sm:ml-auto">
+                  {(["projects", "research"] as Kind[]).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        setKind(option);
+                        setIndustry("");
+                        setRegion("");
+                        updateUrl({ kind: option, industry: "", region: "" });
+                      }}
+                      className={`h-9 rounded-full px-5 font-poppins text-[14px] font-medium capitalize transition-colors ${
+                        kind === option ? "bg-white text-[#3b3b45] shadow-sm" : "text-[#8a8a95] hover:text-[#3b3b45]"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Projects */}
-          <main className="pb-16 lg:pb-24">
+          <main>
             {visible.length > 0 ? (
-              <div className="flex flex-col gap-20 lg:gap-32">
+              <div className="flex flex-col gap-y-12 xl:gap-y-24">
                 {visible.map((item, index) => (
                   <ProjectRow key={item.id} item={item} kind={kind} index={index} />
                 ))}
