@@ -84,14 +84,14 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
       <Link
         href={href}
         aria-label={item.title}
-        className="relative block aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] md:rounded-[28px] lg:aspect-[2/1] lg:rounded-[36px]"
+        className="relative block aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] md:rounded-[28px] lg:aspect-[5/2] lg:rounded-[40px]"
       >
         {src && (
           <Image
             src={src}
             alt={item.title}
             fill
-            sizes="(min-width: 1536px) 1400px, 100vw"
+            sizes="(min-width: 1500px) 1430px, 100vw"
             priority={index === 0}
             placeholder={item.cover_blur ? "blur" : "empty"}
             blurDataURL={item.cover_blur}
@@ -101,7 +101,7 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
         )}
       </Link>
 
-      <div className="mt-8 lg:mt-12">
+      <div className="mt-8 lg:mt-14">
         {item.client_logo ? (
           <Image
             src={item.client_logo}
@@ -117,19 +117,19 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
           </p>
         ) : null}
 
-        <h2 className="mt-6 font-poppins text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-black sm:text-[30px] lg:mt-10 lg:text-[36px]">
+        <h2 className="mt-6 font-poppins text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-black sm:text-[30px] lg:mt-12 lg:text-[36px]">
           <Link href={href}>{item.title}</Link>
         </h2>
 
         {itemExcerpt(item) && (
-          <p className="mt-4 max-w-[1200px] font-poppins text-[16px] leading-[1.6] text-[#555] sm:text-[18px] lg:mt-6 lg:text-[22px]">
+          <p className="mt-4 max-w-[1200px] font-poppins text-[16px] leading-[1.6] text-[#555] sm:text-[18px] lg:mt-6 lg:text-[24px]">
             {itemExcerpt(item)}
           </p>
         )}
 
         <Link
           href={href}
-          className="mt-8 inline-flex items-center gap-4 font-poppins text-[16px] font-medium text-black lg:mt-14 lg:text-[20px]"
+          className="mt-8 inline-flex items-center gap-4 font-poppins text-[16px] font-medium text-black lg:mt-14 lg:text-[21px]"
         >
           Read More
           <svg
@@ -269,98 +269,103 @@ export default function PortfolioList({ projects, research, testimonials }: Prop
       <PortfolioJsonLd />
       <Navbar />
 
-      {/* Header */}
-      <header className={`${PAGE_EDGE} pt-10 lg:pt-14`}>
-        <h1 className="font-poppins text-[32px] font-semibold leading-tight text-black sm:text-[40px]">Portfolio</h1>
-        <p className="mt-3 font-poppins text-[16px] text-[#555] lg:text-[18px]">
-          Explore the portfolio of projects delivered by Protonest.
-        </p>
-      </header>
+      {/* Header, filters and projects: 1430px wide like rootcode.ai/portfolio, centred */}
+      <div className={PAGE_EDGE}>
+        <div className="mx-auto w-full max-w-[1430px]">
+          {/* Header */}
+          <header className="pt-10 lg:pt-14">
+            <h1 className="font-poppins text-[32px] font-semibold leading-tight text-black sm:text-[40px]">Portfolio</h1>
+            <p className="mt-3 font-poppins text-[16px] text-[#555] lg:text-[18px]">
+              Explore the portfolio of projects delivered by Protonest.
+            </p>
+          </header>
 
-      {/* Filters */}
-      <div className={`${PAGE_EDGE} pb-8 pt-8 lg:pb-12 lg:pt-10`}>
-        <div className="flex flex-wrap items-center gap-3">
-          {research.length > 0 && (
-            <div className="mr-2 inline-flex rounded-full bg-[#f3f2f8] p-1">
-              {(["projects", "research"] as Kind[]).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => {
-                    setKind(option);
-                    setIndustry("");
-                    setRegion("");
-                    updateUrl({ kind: option, industry: "", region: "" });
+          {/* Filters */}
+          <div className="pb-8 pt-8 lg:pb-12 lg:pt-10">
+            <div className="flex flex-wrap items-center gap-3">
+              {research.length > 0 && (
+                <div className="mr-2 inline-flex rounded-full bg-[#f3f2f8] p-1">
+                  {(["projects", "research"] as Kind[]).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        setKind(option);
+                        setIndustry("");
+                        setRegion("");
+                        updateUrl({ kind: option, industry: "", region: "" });
+                      }}
+                      className={`h-9 rounded-full px-5 font-poppins text-[14px] font-medium capitalize transition-colors ${
+                        kind === option ? "bg-white text-[#3b3b45] shadow-sm" : "text-[#8a8a95] hover:text-[#3b3b45]"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="font-poppins text-[15px] text-black">Filters:</span>
+              {industryOptions.length > 0 && (
+                <FilterSelect
+                  label="Industry"
+                  value={industry}
+                  options={industryOptions}
+                  onChange={(value) => {
+                    setIndustry(value);
+                    updateUrl({ industry: value });
                   }}
-                  className={`h-9 rounded-full px-5 font-poppins text-[14px] font-medium capitalize transition-colors ${
-                    kind === option ? "bg-white text-[#3b3b45] shadow-sm" : "text-[#8a8a95] hover:text-[#3b3b45]"
-                  }`}
+                />
+              )}
+              {regionOptions.length > 0 && (
+                <FilterSelect
+                  label="Region"
+                  value={region}
+                  options={regionOptions}
+                  onChange={(value) => {
+                    setRegion(value);
+                    updateUrl({ region: value });
+                  }}
+                />
+              )}
+              {(industry || region) && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="font-poppins text-[14px] font-medium text-[#5530FA] hover:underline"
                 >
-                  {option}
+                  Clear filters
                 </button>
-              ))}
+              )}
             </div>
-          )}
-          <span className="font-poppins text-[15px] text-black">Filters:</span>
-          {industryOptions.length > 0 && (
-            <FilterSelect
-              label="Industry"
-              value={industry}
-              options={industryOptions}
-              onChange={(value) => {
-                setIndustry(value);
-                updateUrl({ industry: value });
-              }}
-            />
-          )}
-          {regionOptions.length > 0 && (
-            <FilterSelect
-              label="Region"
-              value={region}
-              options={regionOptions}
-              onChange={(value) => {
-                setRegion(value);
-                updateUrl({ region: value });
-              }}
-            />
-          )}
-          {(industry || region) && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="font-poppins text-[14px] font-medium text-[#5530FA] hover:underline"
-            >
-              Clear filters
-            </button>
-          )}
+          </div>
+
+          {/* Projects */}
+          <main className="pb-16 lg:pb-24">
+            {visible.length > 0 ? (
+              <div className="flex flex-col gap-20 lg:gap-32">
+                {visible.map((item, index) => (
+                  <ProjectRow key={item.id} item={item} kind={kind} index={index} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-[24px] bg-[#f8f7fc] px-6 py-20 text-center">
+                <p className="font-montserrat text-[20px] font-medium text-[#3b3b45]">
+                  {items.length ? "No projects match these filters." : `No ${kind} to show yet.`}
+                </p>
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-5 font-poppins text-[15px] font-medium text-[#5530FA] hover:underline"
+                  >
+                    Show all projects
+                  </button>
+                )}
+              </div>
+            )}
+          </main>
         </div>
       </div>
-
-      {/* Projects */}
-      <main className={`${PAGE_EDGE} pb-16 lg:pb-24`}>
-        {visible.length > 0 ? (
-          <div className="flex flex-col gap-20 lg:gap-32">
-            {visible.map((item, index) => (
-              <ProjectRow key={item.id} item={item} kind={kind} index={index} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-[24px] bg-[#f8f7fc] px-6 py-20 text-center">
-            <p className="font-montserrat text-[20px] font-medium text-[#3b3b45]">
-              {items.length ? "No projects match these filters." : `No ${kind} to show yet.`}
-            </p>
-            {items.length > 0 && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-5 font-poppins text-[15px] font-medium text-[#5530FA] hover:underline"
-              >
-                Show all projects
-              </button>
-            )}
-          </div>
-        )}
-      </main>
 
       {/* Clients */}
       <section className={`${PAGE_EDGE} border-t border-black/[0.06] py-16 lg:py-20`}>
