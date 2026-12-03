@@ -47,7 +47,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-12 cursor-pointer appearance-none rounded-full border py-0 pl-6 pr-11 font-poppins text-[15px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
+        className={`h-[49px] min-w-[145px] cursor-pointer appearance-none rounded-full border py-0 pl-6 pr-11 font-poppins text-[16px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
           value
             ? "border-black bg-black text-white"
             : "border-transparent bg-[#f2f2f2] text-black hover:bg-[#e9e9e9]"
@@ -84,7 +84,7 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
       <Link
         href={href}
         aria-label={item.title}
-        className="relative block aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] md:rounded-[28px] lg:aspect-[5/2] lg:rounded-[40px]"
+        className="relative block aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] md:rounded-[30px] lg:aspect-[5/2] lg:rounded-[30px]"
       >
         {src && (
           <Image
@@ -101,44 +101,45 @@ function ProjectRow({ item, kind, index }: { item: PortfolioItem; kind: Kind; in
         )}
       </Link>
 
-      <div className="mt-8 lg:mt-14">
+      {/* Sizes measured on rootcode.ai/portfolio */}
+      <div className="mt-10">
         {item.client_logo ? (
           <Image
             src={item.client_logo}
             alt={item.client || ""}
-            width={220}
-            height={48}
+            width={200}
+            height={35}
             unoptimized={skipImageOptimization(item.client_logo)}
-            className="h-10 w-auto object-contain lg:h-12"
+            className="h-[35px] w-auto object-contain"
           />
         ) : item.client ? (
-          <p className="font-poppins text-[13px] font-medium uppercase tracking-[0.12em] text-[#6b6b6b] lg:text-[14px]">
+          <p className="font-poppins text-[14px] font-medium uppercase leading-[35px] tracking-[0.08em] text-[#57534e]">
             {item.client}
           </p>
         ) : null}
 
-        <h2 className="mt-6 font-poppins text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-black sm:text-[30px] lg:mt-12 lg:text-[36px]">
+        <h2 className="mt-10 font-poppins text-[24px] font-semibold leading-[28px] text-black">
           <Link href={href}>{item.title}</Link>
         </h2>
 
         {itemExcerpt(item) && (
-          <p className="mt-4 max-w-[1200px] font-poppins text-[16px] leading-[1.6] text-[#555] sm:text-[18px] lg:mt-6 lg:text-[24px]">
+          <p className="mt-5 font-poppins text-[16px] font-medium leading-[21px] text-[#57534e]">
             {itemExcerpt(item)}
           </p>
         )}
 
         <Link
           href={href}
-          className="mt-8 inline-flex items-center gap-4 font-poppins text-[16px] font-medium text-black lg:mt-14 lg:text-[21px]"
+          className="mt-10 inline-flex items-center gap-3 font-poppins text-[14px] font-medium leading-[21px] text-black"
         >
           Read More
           <svg
             aria-hidden="true"
-            className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1"
+            className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
             viewBox="0 0 20 20"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
@@ -274,8 +275,8 @@ export default function PortfolioList({ projects, research, testimonials }: Prop
         <div className="mx-auto w-full max-w-[1430px]">
           {/* Header */}
           <header className="pt-10 lg:pt-14">
-            <h1 className="font-poppins text-[32px] font-semibold leading-tight text-black sm:text-[40px]">Portfolio</h1>
-            <p className="mt-3 font-poppins text-[16px] text-[#555] lg:text-[18px]">
+            <h1 className="font-poppins text-[32px] font-semibold leading-tight text-black">Portfolio</h1>
+            <p className="mt-3 font-poppins text-[16px] font-medium leading-[21px] text-[#57534e]">
               Explore the portfolio of projects delivered by Protonest.
             </p>
           </header>
@@ -304,7 +305,7 @@ export default function PortfolioList({ projects, research, testimonials }: Prop
                   ))}
                 </div>
               )}
-              <span className="font-poppins text-[15px] text-black">Filters:</span>
+              <span className="font-poppins text-[16px] leading-6 text-black">Filters:</span>
               {industryOptions.length > 0 && (
                 <FilterSelect
                   label="Industry"
