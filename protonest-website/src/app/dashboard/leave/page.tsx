@@ -41,6 +41,7 @@ interface LeaveRequest {
     start_date: string;
     end_date: string;
     days: number;
+    half_day_period?: string;
     reason: string;
     status: string;
     manager_comment?: string;
@@ -64,7 +65,8 @@ export default function EmployeeLeavePage() {
         start_date: '',
         end_date: '',
         reason: '',
-        half_day: false
+        half_day: false,
+        half_day_period: ''
     });
     const [submitting, setSubmitting] = useState(false);
     const [cancelConfirmId, setCancelConfirmId] = useState<string | null>(null);
@@ -195,7 +197,7 @@ export default function EmployeeLeavePage() {
                 setShowApplyModal(false);
                 setEditingLeaveId(null);
                 setOverlayLoading(false);
-                const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false });
+                const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' });
                 checkAuthAndFetch();
             } else {
                 setOverlayLoading(false);
@@ -279,7 +281,7 @@ export default function EmployeeLeavePage() {
                         <p className="text-sm text-gray-500 mt-1">View your balances and apply for time off.</p>
                     </div>
                     <button
-                        onClick={() => { const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setApplyForm(f => ({ ...f, leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid') })); setShowApplyModal(true); }}
+                        onClick={() => { const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setEditingLeaveId(null); setApplyError(null); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' }); setShowApplyModal(true); }}
                         className="px-6 py-2.5 bg-gradient-to-r from-[#5530FA] to-[#F51DA5] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-md"
                     >
                         Apply for Leave
@@ -366,6 +368,7 @@ export default function EmployeeLeavePage() {
                                             <td className="px-6 py-4 text-sm font-medium text-gray-900 capitalize">{formatLeaveTypeShort(req.leave_type)}</td>
                                             <td className="px-6 py-4 text-sm text-gray-600">
                                                 {new Date(req.start_date).toLocaleDateString()} - {new Date(req.end_date).toLocaleDateString()}
+                                                {req.half_day_period && <span className="block text-xs text-gray-500 capitalize">{req.half_day_period === 'morning' ? 'Morning · 8:00 AM–12:00 PM' : 'Evening · 1:00 PM–5:00 PM'}</span>}
                                             </td>
                                             <td className="px-6 py-4 text-sm font-semibold text-gray-700">{req.days}</td>
                                             <td className="px-6 py-4 text-sm text-gray-500 max-w-[200px] truncate" title={req.reason}>
@@ -392,7 +395,8 @@ export default function EmployeeLeavePage() {
                                                                     start_date: req.start_date.split('T')[0],
                                                                     end_date: req.end_date.split('T')[0],
                                                                     reason: req.reason || '',
-                                                                    half_day: false
+                                                                    half_day: req.days === 0.5,
+                                                                    half_day_period: req.half_day_period || ''
                                                                 });
                                                                 setShowApplyModal(true);
                                                             }}
@@ -481,12 +485,30 @@ export default function EmployeeLeavePage() {
                                     onChange={e => setApplyForm({
                                         ...applyForm, 
                                         half_day: e.target.checked,
+                                        half_day_period: '',
                                         end_date: e.target.checked ? applyForm.start_date : applyForm.end_date
                                     })}
                                     className="w-4 h-4 text-[#5530FA] rounded border-gray-300 focus:ring-[#5530FA]"
                                 />
                                 <span className="text-sm font-semibold text-gray-700">Apply for Half-Day Leave</span>
                             </label>
+
+                            {applyForm.half_day && (
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">Which half of the day?</label>
+                                    <select
+                                        required
+                                        value={applyForm.half_day_period}
+                                        onChange={e => setApplyForm({...applyForm, half_day_period: e.target.value})}
+                                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#5530FA]"
+                                    >
+                                        <option value="" disabled>Choose a half</option>
+                                        <option value="morning">Morning · 8:00 AM–12:00 PM</option>
+                                        <option value="evening">Evening · 1:00 PM–5:00 PM</option>
+                                    </select>
+                                    <p className="text-xs text-gray-500 mt-1">You can request a different leave type for the other half of this date.</p>
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
