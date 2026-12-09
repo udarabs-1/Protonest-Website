@@ -2,6 +2,7 @@
 
 # next.js
 /.next/
+**/.next/
 /out/
 
 codedb.snapshot
