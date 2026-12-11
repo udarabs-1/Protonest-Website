@@ -23,17 +23,15 @@ export async function GET() {
         }));
 
     const init = { next: { revalidate: 3600 } };
-    for (const kind of ['project', 'research'] as const) {
-        const items = await getPortfolio(kind, init).catch(() => []);
-        for (const item of items) {
-            if (!item.slug || item.no_index) continue;
-            fields.push({
-                loc: `https://protonest.co/portfolio/${kind}/${encodeURIComponent(item.slug)}`,
-                lastmod: new Date(item.updated_at || item.created_at).toISOString(),
-                changefreq: 'monthly',
-                priority: 0.6,
-            });
-        }
+    const projects = await getPortfolio('project', init).catch(() => []);
+    for (const item of projects) {
+        if (!item.slug || item.no_index) continue;
+        fields.push({
+            loc: `https://protonest.co/portfolio/project/${encodeURIComponent(item.slug)}`,
+            lastmod: new Date(item.updated_at || item.created_at).toISOString(),
+            changefreq: 'monthly',
+            priority: 0.6,
+        });
     }
 
     return getServerSideSitemap(fields);

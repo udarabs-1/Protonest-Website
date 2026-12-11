@@ -3,49 +3,37 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { articleFont } from "@/app/blog/[slug]/fonts";
+import "@/app/blog/[slug]/article.css";
 import FinalCTA from "@/app/components/final-cta";
 import Footer from "@/app/components/footer";
 import Navbar from "@/app/components/navbar";
 import TestimonialVideoPlayer from "@/app/components/testimonial-video-player";
-import { enhanceArticleHtml, htmlToText } from "@/lib/article-html";
+import { enhanceArticleHtml } from "@/lib/article-html";
+import { BLOG_EDGE_PADDING } from "@/lib/blog-layout";
 import { CMS_URL, skipImageOptimization } from "@/lib/cms-blogs";
-import {
-  getPortfolio,
-  getPortfolioItem,
-  getTestimonials,
-  INDUSTRIES,
-  REGIONS,
-  type PortfolioItem,
-  type PortfolioKind,
-} from "@/lib/cms-portfolio";
-import { itemExcerpt, itemHref, PAGE_EDGE } from "./portfolio-ui";
-import "./portfolio.css";
+import { getPortfolio, getPortfolioItem, getTestimonials, INDUSTRIES } from "@/lib/cms-portfolio";
+import { itemExcerpt, itemHref } from "./portfolio-ui";
 
-// Shared by /portfolio/project/[slug] and /portfolio/research/[slug]
-
-const LABELS = {
-  project: { one: "Project", many: "projects" },
-  research: { one: "Research", many: "research" },
-} as const;
+// The case-study page: /portfolio/project/[slug]
+// Order: back link, title, facts row (Client, Location, Industry, Duration), large image, body.
+// The body uses the Blog article styles so both read the same.
 
 const fetchInit = { next: { revalidate: 60 } };
 
-const formatDate = (dateString: string): string =>
-  new Date(dateString).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+// Flags we have in /public/flags
+const FLAGS = new Set(["gb", "us", "it", "fr", "de", "nl", "lk"]);
 
-const readTime = (html: string): string =>
-  `${Math.max(1, Math.ceil(htmlToText(html).split(/\s+/).filter(Boolean).length / 200))} min read`;
-
-export const portfolioStaticParams = async (kind: PortfolioKind) => {
-  const items = await getPortfolio(kind, fetchInit).catch(() => []);
+export const portfolioStaticParams = async () => {
+  const items = await getPortfolio("project", fetchInit).catch(() => []);
   return items.map((item) => ({ slug: item.slug }));
 };
 
-export const portfolioMetadata = async (kind: PortfolioKind, slug: string): Promise<Metadata> => {
-  const item = await getPortfolioItem(kind, slug, fetchInit).catch(() => null);
-  if (!item) return { title: `${LABELS[kind].one} | Protonest` };
+export const portfolioMetadata = async (slug: string): Promise<Metadata> => {
+  const item = await getPortfolioItem("project", slug, fetchInit).catch(() => null);
+  if (!item) return { title: "Case study | Protonest" };
 
-  const canonical = item.canonical_url || `https://protonest.co${itemHref(kind, item.slug)}`;
+  const canonical = item.canonical_url || `https://protonest.co${itemHref(item.slug)}`;
   const title = item.seo_title || `${item.title} | Protonest`;
   const description = item.seo_description || itemExcerpt(item, 160);
   const image = item.seo_image || item.cover_image;
@@ -59,252 +47,174 @@ export const portfolioMetadata = async (kind: PortfolioKind, slug: string): Prom
   };
 };
 
-const MetaItem = ({ label, value }: { label: string; value?: string }) =>
-  value ? (
-    <span className="whitespace-nowrap">
-      <span className="font-semibold text-[#3b3b45]">{label}:</span> {value}
-    </span>
-  ) : null;
+// One fact: label above, value below. Divider between facts from 640px; stacked on phones.
+const Fact = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="py-4 sm:border-l sm:border-[#e5e5e5] sm:px-6 sm:py-5 sm:first:border-l-0 sm:first:pl-0">
+    <dt className="text-[0.85rem] font-semibold text-[#787774]">{label}</dt>
+    <dd className="mt-2 flex min-h-8 items-center gap-2.5 text-[1.15rem] font-semibold text-[#191919]">{children}</dd>
+  </div>
+);
 
-const FactRow = ({ label, children }: { label: string; children?: React.ReactNode }) =>
-  children ? (
-    <div className="border-t border-black/[0.06] py-4 first:border-t-0 first:pt-0">
-      <dt className="font-poppins text-[12px] font-medium uppercase tracking-[0.08em] text-[#8a8a95]">{label}</dt>
-      <dd className="mt-1.5 font-poppins text-[15px] leading-snug text-[#3b3b45]">{children}</dd>
-    </div>
-  ) : null;
-
-const MoreCard = ({ item, kind }: { item: PortfolioItem; kind: PortfolioKind }) => {
-  const src = item.cover_card || item.cover_image;
-  const industry = item.industry ? INDUSTRIES[item.industry] : undefined;
-  return (
-    <Link href={itemHref(kind, item.slug)} className="group block">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-[#f1f0f6]">
-        {src && (
-          <Image
-            src={src}
-            alt={item.title}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-            placeholder={item.cover_blur ? "blur" : "empty"}
-            blurDataURL={item.cover_blur}
-            unoptimized={skipImageOptimization(src)}
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
-        )}
-      </div>
-      <p className="mt-4 font-poppins text-[12px] font-medium uppercase tracking-[0.08em] text-[#8a8a95]">
-        {[industry, item.country].filter(Boolean).join(" · ")}
-      </p>
-      <h3 className="mt-1.5 font-montserrat text-[18px] font-semibold leading-snug text-[#3b3b45] transition-colors group-hover:text-[#5530FA]">
-        {item.title}
-      </h3>
-    </Link>
-  );
-};
-
-export default async function PortfolioDetail({ kind, slug }: { kind: PortfolioKind; slug: string }) {
-  const [item, all] = await Promise.all([
-    getPortfolioItem(kind, slug, fetchInit),
-    getPortfolio(kind, fetchInit).catch(() => []),
-  ]);
+export default async function PortfolioDetail({ slug }: { slug: string }) {
+  const item = await getPortfolioItem("project", slug, fetchInit);
   if (!item) notFound();
   // Old links had commas in the slug; send them to the clean address
-  if (item.slug !== decodeURIComponent(slug)) permanentRedirect(itemHref(kind, item.slug));
+  if (item.slug !== decodeURIComponent(slug)) permanentRedirect(itemHref(item.slug));
 
-  const testimonials = await getTestimonials({ projectId: item.id }, fetchInit);
-  const testimonial = testimonials[0];
-
-  const more = all.filter((other) => other.id !== item.id).slice(0, 3);
-  const html = enhanceArticleHtml(item.content, CMS_URL);
+  const testimonial = (await getTestimonials({ projectId: item.id }, fetchInit))[0];
   const industry = item.industry ? INDUSTRIES[item.industry] : undefined;
-  const region = item.region ? REGIONS[item.region] : undefined;
-  const hasFacts = Boolean(
-    item.client || item.country || industry || item.project_category || item.project_type || item.technologies.length,
-  );
+  // A summary written in the CMS opens the body as "Project overview"
+  const summary = item.excerpt && !/^\**\s*project (category|type)/i.test(item.excerpt) ? item.excerpt : undefined;
+  const html = enhanceArticleHtml(item.content, CMS_URL);
+
+  const facts = [
+    (item.client_logo || item.client) && (
+      <Fact key="client" label="Client">
+        {item.client_logo ? (
+          <Image
+            src={item.client_logo}
+            alt={item.client || ""}
+            width={140}
+            height={28}
+            unoptimized={skipImageOptimization(item.client_logo)}
+            className="h-7 w-auto object-contain object-left"
+          />
+        ) : (
+          item.client
+        )}
+      </Fact>
+    ),
+    item.country && (
+      <Fact key="location" label="Location">
+        {item.country_code && FLAGS.has(item.country_code) && (
+          <Image
+            src={`/flags/${item.country_code}.svg`}
+            alt=""
+            width={28}
+            height={18}
+            unoptimized
+            className="h-[18px] w-auto rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]"
+          />
+        )}
+        {item.country}
+      </Fact>
+    ),
+    industry && (
+      <Fact key="industry" label="Industry">
+        {industry}
+      </Fact>
+    ),
+    // Only shown once the duration is confirmed and entered in the CMS
+    item.duration && (
+      <Fact key="duration" label="Duration">
+        {item.duration}
+      </Fact>
+    ),
+  ].filter(Boolean);
 
   return (
     <div className="overflow-x-hidden bg-white">
       <Navbar />
 
-      <main className={`${PAGE_EDGE} pb-16 pt-10 lg:pt-14`}>
-        <Link
-          href={kind === "research" ? "/portfolio#research" : "/portfolio"}
-          className="inline-flex items-center gap-2 font-poppins text-[14px] font-medium text-[#6c6c6c] transition-colors hover:text-[#5530FA]"
-        >
-          <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M13 8H3M7 4 3 8l4 4" />
-          </svg>
-          Back to portfolio
-        </Link>
+      <main className={`${articleFont.variable} article-page w-full ${BLOG_EDGE_PADDING} pb-20 pt-10 lg:pt-14`}>
+        <div className="mx-auto w-full max-w-[1100px]">
+          <Link
+            href="/portfolio"
+            className="inline-flex items-center gap-2 text-[0.95rem] font-semibold text-[#5530FA] hover:text-[#3f1fd6]"
+          >
+            <span aria-hidden="true">←</span> Back to portfolio
+          </Link>
 
-        {/* Header */}
-        <header className="mt-10 max-w-4xl lg:mt-14">
-          {item.client_logo ? (
-            <Image
-              src={item.client_logo}
-              alt={item.client || ""}
-              width={160}
-              height={40}
-              unoptimized={skipImageOptimization(item.client_logo)}
-              className="mb-6 h-9 w-auto object-contain"
-            />
-          ) : item.client ? (
-            <p className="mb-5 font-montserrat text-[13px] font-semibold uppercase tracking-[0.14em] text-[#8a8a95]">
-              {item.client}
-            </p>
-          ) : null}
-          <h1 className="font-montserrat text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] text-[#2f2f38] sm:text-[38px] xl:text-[46px]">
+          <h1 className="mt-6 text-[2rem] font-bold leading-[1.15] tracking-[-0.02em] text-[#191919] sm:text-[2.75rem]">
             {item.title}
           </h1>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-poppins text-[13px] uppercase tracking-[0.04em] text-[#6c6c6c]">
-            <MetaItem label="Industry" value={industry} />
-            <MetaItem label="Location" value={item.country || region} />
-            {kind === "research" ? (
-              <MetaItem label="Read" value={readTime(item.content)} />
-            ) : (
-              <MetaItem label="Published" value={formatDate(item.published_at || item.created_at)} />
-            )}
-          </div>
-        </header>
 
-        {/* Cover */}
-        {item.cover_image && (
-          <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-[20px] bg-[#f1f0f6] lg:mt-14 lg:rounded-[28px]">
-            <Image
-              src={item.cover_image}
-              alt={item.title}
-              fill
-              sizes="100vw"
-              priority
-              placeholder={item.cover_blur ? "blur" : "empty"}
-              blurDataURL={item.cover_blur}
-              unoptimized={skipImageOptimization(item.cover_image)}
-              className="object-cover"
-            />
-          </div>
-        )}
-
-        {/* Text + facts */}
-        <div
-          className={`mt-12 grid grid-cols-1 gap-12 lg:mt-16 ${
-            hasFacts ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-20" : ""
-          }`}
-        >
-          <article className="portfolio-prose min-w-0 max-w-[760px]" dangerouslySetInnerHTML={{ __html: html }} />
-
-          {hasFacts && (
-            <aside className="lg:sticky lg:top-36 lg:self-start">
-              <div className="rounded-[22px] border border-black/[0.06] bg-[#faf9fd] p-6 lg:p-7">
-                <h2 className="mb-5 font-montserrat text-[16px] font-semibold text-[#3b3b45]">Project facts</h2>
-                <dl>
-                  <FactRow label="Client">{item.client}</FactRow>
-                  <FactRow label="Country">
-                    {item.country && region && item.country !== region ? `${item.country}, ${region}` : item.country}
-                  </FactRow>
-                  <FactRow label="Industry">{industry}</FactRow>
-                  <FactRow label="Project category">{item.project_category}</FactRow>
-                  <FactRow label="Project type">{item.project_type}</FactRow>
-                  <FactRow label="Technologies">
-                    {item.technologies.length > 0 && (
-                      <span className="flex flex-wrap gap-1.5">
-                        {item.technologies.map((tech) => (
-                          <span key={tech} className="rounded-full bg-white px-2.5 py-1 text-[12px] text-[#5b5b66] ring-1 ring-black/[0.06]">
-                            {tech}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </FactRow>
-                </dl>
-                <Link
-                  href="/contact-us"
-                  className="mt-6 flex h-12 items-center justify-center rounded-full bg-gradient-to-r from-[#5530FA] to-[#F51DA5] font-poppins text-[14px] font-medium text-white transition-all duration-300 hover:from-[#F51DA5] hover:to-[#5530FA]"
-                >
-                  Discuss a similar project
-                </Link>
-              </div>
-            </aside>
-          )}
-        </div>
-
-        {/* Gallery */}
-        {item.gallery.length > 0 && (
-          <section className="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:mt-20 lg:gap-6">
-            {item.gallery.map((photo) => (
-              <div key={photo.src} className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#f1f0f6]">
-                <Image
-                  src={photo.card || photo.src}
-                  alt={photo.alt}
-                  fill
-                  sizes="(min-width: 640px) 50vw, 100vw"
-                  placeholder={photo.blur ? "blur" : "empty"}
-                  blurDataURL={photo.blur}
-                  unoptimized={skipImageOptimization(photo.src)}
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </section>
-        )}
-
-        {/* Testimonial */}
-        {testimonial && (
-          <section className="mt-16 rounded-[28px] bg-gradient-to-br from-[#5530FA]/10 via-[#F51DA5]/6 to-[#6C9AE1]/10 p-2 lg:mt-24">
-            <div
-              className={`grid grid-cols-1 items-center gap-8 rounded-[24px] bg-white p-6 sm:p-10 lg:p-14 ${
-                testimonial.video_url ? "lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14" : ""
+          {facts.length > 0 && (
+            <dl
+              className={`mt-8 grid grid-cols-1 divide-y divide-[#e5e5e5] border-y border-[#e5e5e5] sm:divide-y-0 ${
+                facts.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : facts.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
               }`}
             >
-              <figure>
-                <svg aria-hidden="true" className="h-9 w-9 text-[#5530FA]/30" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9.6 6C6.5 7.3 4.5 10 4.5 13.4V18h6v-6h-3c0-2 1.2-3.6 3.1-4.4L9.6 6Zm9 0c-3.1 1.3-5.1 4-5.1 7.4V18h6v-6h-3c0-2 1.2-3.6 3.1-4.4L18.6 6Z" />
-                </svg>
-                <blockquote className="mt-5 font-montserrat text-[19px] font-medium leading-[1.6] text-[#3b3b45] lg:text-[22px]">
-                  {testimonial.quote}
-                </blockquote>
-                <figcaption className="mt-7 font-poppins">
-                  <span className="block text-[16px] font-semibold text-[#3b3b45]">{testimonial.name}</span>
-                  <span className="text-[14px] text-[#8a8a95]">
-                    {[testimonial.role, testimonial.company].filter(Boolean).join(", ")}
-                  </span>
-                </figcaption>
-              </figure>
-              {testimonial.video_url && (
-                <div className="mx-auto w-full max-w-[280px]">
-                  <TestimonialVideoPlayer
-                    src={testimonial.video_url}
-                    ariaLabel={`Video testimonial from ${testimonial.name}`}
-                    name={testimonial.name}
-                    company={testimonial.company ?? ""}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+              {facts}
+            </dl>
+          )}
 
-        {/* More */}
-        {more.length > 0 && (
-          <section className="mt-20 border-t border-black/[0.06] pt-14 lg:mt-28">
-            <div className="mb-8 flex items-end justify-between gap-4">
-              <h2 className="font-montserrat text-[24px] font-semibold text-[#3b3b45] lg:text-[28px]">
-                More {LABELS[kind].many}
-              </h2>
-              <Link
-                href={kind === "research" ? "/portfolio#research" : "/portfolio"}
-                className="shrink-0 font-poppins text-[15px] font-medium text-[#5530FA] hover:underline"
-              >
-                View all
-              </Link>
+          {item.cover_image && (
+            <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#f1f0f6]">
+              <Image
+                src={item.cover_image}
+                alt={item.title}
+                fill
+                sizes="(min-width: 1140px) 1100px, 100vw"
+                priority
+                placeholder={item.cover_blur ? "blur" : "empty"}
+                blurDataURL={item.cover_blur}
+                unoptimized={skipImageOptimization(item.cover_image)}
+                className="object-contain"
+              />
             </div>
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {more.map((other) => (
-                <MoreCard key={other.id} item={other} kind={kind} />
-              ))}
-            </div>
-          </section>
-        )}
+          )}
+
+          <div className="mx-auto mt-12 max-w-[760px] lg:mt-16">
+            {summary && (
+              <section className="mb-10">
+                <h2 className="text-[1.75rem] font-bold leading-tight text-[#191919]">Project overview</h2>
+                <p className="blog-article mt-4">{summary}</p>
+              </section>
+            )}
+
+            <div className="blog-article" dangerouslySetInnerHTML={{ __html: html }} />
+
+            {item.gallery.length > 0 && (
+              <section className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {item.gallery.map((photo) => (
+                  <div key={photo.src} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f1f0f6]">
+                    <Image
+                      src={photo.card || photo.src}
+                      alt={photo.alt}
+                      fill
+                      sizes="(min-width: 640px) 380px, 100vw"
+                      placeholder={photo.blur ? "blur" : "empty"}
+                      blurDataURL={photo.blur}
+                      unoptimized={skipImageOptimization(photo.src)}
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {testimonial && (
+              <section className="mt-14 rounded-2xl border border-[#e5e5e5] p-6 sm:p-8">
+                <div
+                  className={`grid grid-cols-1 items-center gap-8 ${
+                    testimonial.video_url ? "md:grid-cols-[minmax(0,1fr)_220px]" : ""
+                  }`}
+                >
+                  <figure>
+                    <blockquote className="text-[1.1rem] leading-relaxed text-[#37352f]">“{testimonial.quote}”</blockquote>
+                    <figcaption className="mt-5">
+                      <span className="block font-semibold text-[#191919]">{testimonial.name}</span>
+                      <span className="text-[0.9rem] text-[#787774]">
+                        {[testimonial.role, testimonial.company].filter(Boolean).join(", ")}
+                      </span>
+                    </figcaption>
+                  </figure>
+                  {testimonial.video_url && (
+                    <div className="mx-auto w-full max-w-[220px]">
+                      <TestimonialVideoPlayer
+                        src={testimonial.video_url}
+                        ariaLabel={`Video testimonial from ${testimonial.name}`}
+                        name={testimonial.name}
+                        company={testimonial.company ?? ""}
+                      />
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
       </main>
 
       <FinalCTA />

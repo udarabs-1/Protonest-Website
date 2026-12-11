@@ -1,5 +1,5 @@
-// Portfolio (projects and research) from Protonest CMS, in the shape the portfolio pages use.
-// Until the items are imported into the CMS, it falls back to the old backend API.
+// Portfolio (client projects) from Protonest CMS, in the shape the portfolio pages use.
+// Only the CMS is used: the old backend (api.protonest.co) had placeholder entries.
 
 import { cmsFetch, mediaBlur, mediaSizeUrl, mediaUrl, tenantQuery, type Media } from './cms-blogs';
 import { splitProjectFacts } from './portfolio-facts';
@@ -37,8 +37,14 @@ export interface PortfolioItem {
   project_category?: string;
   project_type?: string;
   client?: string;
+  /** Client logo: uploaded in the CMS, or an approved logo from the website (see APPROVED_LOGOS) */
   client_logo?: string;
+  /** Full country name, e.g. "United Kingdom" (never "UK") */
   country?: string;
+  /** Two-letter code for the flag, e.g. "gb" */
+  country_code?: string;
+  /** Project duration, only when confirmed in the CMS */
+  duration?: string;
   /** Slugs, e.g. "europe" / "access-control"; labels in REGIONS / INDUSTRIES */
   region?: string;
   industry?: string;
@@ -76,6 +82,7 @@ type PayloadProject = {
   region?: string | null;
   industry?: string | null;
   category?: string | null;
+  duration?: string | null;
   technologies?: string[] | null;
   featured?: boolean | null;
   order?: number | null;
@@ -91,19 +98,36 @@ type PayloadProject = {
   } | null;
 };
 
-const REGION_BY_COUNTRY: Record<string, string> = {
-  'united kingdom': 'europe', uk: 'europe', italy: 'europe', france: 'europe', germany: 'europe',
-  netherlands: 'europe', spain: 'europe', ireland: 'europe', estonia: 'europe',
-  usa: 'north-america', 'united states': 'north-america', canada: 'north-america',
-  'sri lanka': 'asia', india: 'asia', singapore: 'asia', australia: 'oceania',
+// Short names in the texts and CMS → full country name, and its flag code
+const COUNTRIES: Record<string, [name: string, code: string]> = {
+  uk: ['United Kingdom', 'gb'], 'united kingdom': ['United Kingdom', 'gb'], england: ['United Kingdom', 'gb'],
+  usa: ['United States', 'us'], us: ['United States', 'us'], 'united states': ['United States', 'us'],
+  'united states of america': ['United States', 'us'],
+  italy: ['Italy', 'it'], france: ['France', 'fr'], germany: ['Germany', 'de'], netherlands: ['Netherlands', 'nl'],
+  spain: ['Spain', 'es'], ireland: ['Ireland', 'ie'], estonia: ['Estonia', 'ee'], canada: ['Canada', 'ca'],
+  'sri lanka': ['Sri Lanka', 'lk'], india: ['India', 'in'], singapore: ['Singapore', 'sg'], australia: ['Australia', 'au'],
 };
 
-const regionOf = (country?: string) =>
-  country ? REGION_BY_COUNTRY[country.trim().toLowerCase().replace(/\.$/, '')] : undefined;
+const REGION_BY_CODE: Record<string, string> = {
+  gb: 'europe', it: 'europe', fr: 'europe', de: 'europe', nl: 'europe', es: 'europe', ie: 'europe', ee: 'europe',
+  us: 'north-america', ca: 'north-america', lk: 'asia', in: 'asia', sg: 'asia', au: 'oceania',
+};
+
+const countryOf = (raw?: string) => {
+  const key = raw?.trim().toLowerCase().replace(/\./g, '');
+  const known = key ? COUNTRIES[key] : undefined;
+  return { name: known?.[0] ?? (raw?.trim() || undefined), code: known?.[1] };
+};
+
+/** Client logos approved for the website (files in /public). Other clients show their name as text. */
+const APPROVED_LOGOS: [RegExp, string][] = [[/entryphone/i, '/protonest-client-entryphone.svg']];
+
+const approvedLogo = (client?: string) => (client ? APPROVED_LOGOS.find(([name]) => name.test(client))?.[1] : undefined);
 
 const toItem = (doc: PayloadProject): PortfolioItem => {
   const { facts, body } = splitProjectFacts(doc.content_html ?? '');
-  const country = doc.country?.trim() || facts.country;
+  const country = countryOf(doc.country?.trim() || facts.country);
+  const client = doc.client?.trim() || facts.client;
   return {
     id: doc.id,
     title: doc.title,
@@ -112,10 +136,12 @@ const toItem = (doc: PayloadProject): PortfolioItem => {
     excerpt: doc.summary?.trim() || doc.seo?.description?.trim() || undefined,
     project_category: doc.category?.trim() || facts.category,
     project_type: facts.type,
-    client: doc.client?.trim() || facts.client,
-    client_logo: mediaSizeUrl(doc.clientLogo, 'thumbnail'),
-    country,
-    region: doc.region || regionOf(country),
+    client,
+    client_logo: mediaUrl(doc.clientLogo) ?? approvedLogo(client),
+    country: country.name,
+    country_code: country.code,
+    duration: doc.duration?.trim() || undefined,
+    region: doc.region || (country.code ? REGION_BY_CODE[country.code] : undefined),
     industry: doc.industry || undefined,
     technologies: doc.technologies ?? [],
     gallery: (doc.gallery ?? []).flatMap((media) => {
@@ -146,37 +172,12 @@ const byOrder = (a: PortfolioItem, b: PortfolioItem) =>
   (a.order ?? Infinity) - (b.order ?? Infinity) ||
   b.created_at.localeCompare(a.created_at);
 
-// ---- Old backend (used only while the CMS has no items of that type) ----
-
-const OLD_API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
-const oldPath = (kind: PortfolioKind) => (kind === 'research' ? 'research' : 'projects');
-
-type OldItem = { id: string; title: string; slug: string; content: string; cover_image?: string; published?: boolean; published_at?: string; created_at: string; updated_at: string };
-
-// Old items get the same shape, with the facts read from their text
-const fromOld = (old: OldItem): PortfolioItem =>
-  toItem({
-    id: old.id,
-    title: old.title,
-    slug: old.slug,
-    content_html: old.content,
-    featuredImage: old.cover_image ? { url: old.cover_image } : undefined,
-    publishedAt: old.published_at || old.created_at,
-    createdAt: old.created_at,
-    updatedAt: old.updated_at,
-  });
-
-const oldFetch = async <T>(path: string, init?: RequestInit): Promise<T | null> => {
-  if (!OLD_API) return null;
-  try {
-    const res = await fetch(`${OLD_API}/api/v1/public/${path}`, init);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { status?: string; data?: T };
-    return body.status === 'success' ? (body.data ?? null) : null;
-  } catch (err) {
-    console.warn(`Old portfolio API failed: ${path}`, err);
-    return null;
-  }
+// Until an item is marked Featured or given an order in the CMS, Entryphone leads the list
+const sortPortfolio = (items: PortfolioItem[]): PortfolioItem[] => {
+  const sorted = [...items].sort(byOrder);
+  if (sorted.some((item) => item.featured || item.order != null)) return sorted;
+  const lead = sorted.findIndex((item) => /entryphone/i.test(item.client ?? item.title));
+  return lead > 0 ? [sorted[lead], ...sorted.slice(0, lead), ...sorted.slice(lead + 1)] : sorted;
 };
 
 // ---- Public ----
@@ -190,16 +191,23 @@ export const getPortfolio = async (kind: PortfolioKind, init?: RequestInit): Pro
   try {
     const tenant = await tenantQuery(init);
     if (tenant) {
+      const kindFilter = kind ? `&where[kind][equals]=${kind}` : '';
       const { docs } = await cmsFetch<{ docs: PayloadProject[] }>(
-        `projects?${tenant}&where[kind][equals]=${kind}&depth=1&limit=100&sort=-publishedAt`,
+        `projects?${tenant}${kindFilter}&depth=1&limit=100&sort=-publishedAt`,
         init,
+      ).catch(() =>
+        // The CMS may not have a "kind" field — retry without it
+        cmsFetch<{ docs: PayloadProject[] }>(
+          `projects?${tenant}&depth=1&limit=100&sort=-publishedAt`,
+          init,
+        ),
       );
-      if (docs.length) return docs.map(toItem).sort(byOrder);
+      return sortPortfolio(docs.map(toItem));
     }
   } catch (err) {
-    console.warn(`CMS portfolio (${kind}) failed, using the old API`, err);
+    console.error(`CMS portfolio (${kind}) failed`, err);
   }
-  return ((await oldFetch<OldItem[]>(`${oldPath(kind)}?published=true`, init)) ?? []).map(fromOld);
+  return [];
 };
 
 /** One published item by slug, or null. Accepts old slugs (with commas) too. */
@@ -211,17 +219,23 @@ export const getPortfolioItem = async (
   try {
     const tenant = await tenantQuery(init);
     if (tenant) {
+      const slugEnc = encodeURIComponent(cleanPortfolioSlug(slug));
+      const kindFilter = kind ? `&where[kind][equals]=${kind}` : '';
       const { docs } = await cmsFetch<{ docs: PayloadProject[] }>(
-        `projects?${tenant}&where[kind][equals]=${kind}&where[slug][equals]=${encodeURIComponent(cleanPortfolioSlug(slug))}&depth=1&limit=1`,
+        `projects?${tenant}${kindFilter}&where[slug][equals]=${slugEnc}&depth=1&limit=1`,
         init,
+      ).catch(() =>
+        cmsFetch<{ docs: PayloadProject[] }>(
+          `projects?${tenant}&where[slug][equals]=${slugEnc}&depth=1&limit=1`,
+          init,
+        ),
       );
       if (docs[0]) return toItem(docs[0]);
     }
   } catch (err) {
-    console.warn(`CMS portfolio item (${kind}/${slug}) failed, using the old API`, err);
+    console.error(`CMS portfolio item (${kind}/${slug}) failed`, err);
   }
-  const old = await oldFetch<OldItem>(`${oldPath(kind)}/${encodeURIComponent(decodeURIComponent(slug))}`, init);
-  return old && old.published !== false ? fromOld(old) : null;
+  return null;
 };
 
 // ---- Testimonials ----

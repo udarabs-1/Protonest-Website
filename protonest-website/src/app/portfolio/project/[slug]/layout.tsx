@@ -9,7 +9,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { slug } = await params;
-  return portfolioMetadata("project", slug);
+  return portfolioMetadata(slug);
 }
 
 export default function Layout({ children }: Props) {
