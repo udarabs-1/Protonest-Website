@@ -23,8 +23,11 @@ export default function Navbar() {
   const [isUserSignedIn, setIsUserSignedIn] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const pathname = usePathname();
-  // The blog uses wider page edges (logo further left, Book a Call further right); see lib/blog-layout
-  const isBlog = pathname === '/blog' || pathname?.startsWith('/blog/');
+  // The blog, news and portfolio use wider page edges (logo further left, Book a Call further right),
+  // so the navbar lines up with their content; see lib/blog-layout
+  const isBlog = ['/blog', '/resources/news', '/portfolio'].some(
+    (base) => pathname === base || pathname?.startsWith(`${base}/`),
+  );
   const showCareersAuth = pathname === SITE_LINKS.careers;
   const router = useRouter();
   const desktopDropdownRef = useRef<HTMLDivElement>(null);

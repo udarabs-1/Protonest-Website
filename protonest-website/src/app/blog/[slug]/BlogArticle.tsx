@@ -183,12 +183,12 @@ const TableOfContents = ({ items, isMobile = false }: { items: TocItem[], isMobi
     );
 };
 
-const BlogCard = ({ blog }: { blog: Blog }) => {
+const BlogCard = ({ blog, basePath }: { blog: Blog; basePath: string }) => {
     const excerpt = extractExcerpt(blog.content);
     const readTime = calculateReadTime(blog.content);
 
     return (
-        <Link href={`/blog/${blog.slug}`} passHref>
+        <Link href={`${basePath}/${blog.slug}`} passHref>
             <article className="group w-full h-full relative bg-white/5 rounded-tl-[35px] rounded-bl-[35px] rounded-br-[35px] shadow-[10px_10px_30px_0px_rgba(0,0,0,0.10)] border border-white/10 backdrop-blur-[20px] overflow-hidden p-6 lg:p-8 transition-all duration-300 hover:shadow-[15px_15px_40px_0px_rgba(0,0,0,0.15)] cursor-pointer">
                 <div className="relative w-full aspect-video rounded-[11px] overflow-hidden mb-6">
                     <Image
@@ -233,20 +233,41 @@ const BlogCard = ({ blog }: { blog: Blog }) => {
     );
 };
 
+/** Where the article lives. The same page is used for Blog posts and for News articles. */
+export type ArticleSection = {
+    /** e.g. "/blog" or "/resources/news" */
+    basePath: string;
+    /** Back link text, e.g. "All posts" or "All news" */
+    allLabel: string;
+    /** Heading above the suggested articles */
+    moreTitle: string;
+    /** Show the author (Blog) or not (News) */
+    showAuthor: boolean;
+};
+
+export const BLOG_SECTION: ArticleSection = {
+    basePath: '/blog',
+    allLabel: 'All posts',
+    moreTitle: 'Explore More Articles',
+    showAuthor: true,
+};
+
 // The article page. The server page (page.tsx) loads the post from the CMS and prepares its
 // HTML, so the full article is in the page HTML that search engines read.
 export default function BlogArticle({
     blog,
     tocItems,
     suggestedBlogs,
+    section = BLOG_SECTION,
 }: {
     blog: Blog;
     tocItems: TocItem[];
     suggestedBlogs: Blog[];
+    section?: ArticleSection;
 }) {
     const publishDate = blog.published_at || blog.created_at;
 
-    const shareUrl = `https://protonest.co/blog/${blog.slug}`;
+    const shareUrl = `https://protonest.co${section.basePath}/${blog.slug}`;
     const followLinks: { name: SocialIconName; label: string; href: string }[] = [
         { name: 'x', label: 'Protonest IoT on X', href: SOCIAL_LINKS.x },
         { name: 'linkedin', label: 'Protonest IoT on LinkedIn', href: SOCIAL_LINKS.linkedin },
@@ -272,13 +293,13 @@ export default function BlogArticle({
                 <div className="lg:grid lg:grid-cols-[140px_minmax(0,1fr)_180px] lg:gap-x-8 xl:grid-cols-[170px_minmax(0,1fr)_210px] xl:gap-x-10 min-[90rem]:grid-cols-[220px_minmax(0,920px)_220px] min-[90rem]:justify-between min-[90rem]:gap-x-12">
                     <div className="lg:col-start-1 lg:row-start-1">
                         <Link
-                            href="/blog"
+                            href={section.basePath}
                             className="inline-flex h-[22px] items-center gap-1 text-[0.95rem] leading-[22px] text-black/60 transition-colors hover:text-[#0a0a0a]"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M19 12H5M12 19l-7-7 7-7" />
                             </svg>
-                            All posts
+                            {section.allLabel}
                         </Link>
                     </div>
 
@@ -288,7 +309,7 @@ export default function BlogArticle({
                             {blog.categories?.[0] && (
                                 <>
                                     {' '}in{' '}
-                                    <Link href="/blog" className="underline underline-offset-4 hover:text-[#5530fa]">
+                                    <Link href={section.basePath} className="underline underline-offset-4 hover:text-[#5530fa]">
                                         {blog.categories[0]}
                                     </Link>
                                 </>
@@ -299,6 +320,7 @@ export default function BlogArticle({
                             {blog.title}
                         </h1>
 
+                        {section.showAuthor && (
                         <div className="mt-[46px] flex items-center gap-2.5">
                             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#e5e5e5] bg-white">
                                 {blog.author_photo ? (
@@ -319,6 +341,7 @@ export default function BlogArticle({
                                 {blog.author_role && <p className="text-[0.95rem] leading-5 tracking-[0.01em] text-[#a39e98]">{blog.author_role}</p>}
                             </div>
                         </div>
+                        )}
 
                         <div className="mt-12 sm:mt-[50px] xl:mt-[52px]">
                             <p className="text-[0.95rem] font-medium uppercase tracking-[0.06em] text-black/55">Share this post</p>
@@ -391,9 +414,9 @@ export default function BlogArticle({
                 {suggestedBlogs.length > 0 && (
                     <section className="mt-24 border-t border-[#e5e5e5] pt-12">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-[#0a0a0a] text-2xl font-semibold tracking-tight">Explore More Articles</h2>
+                            <h2 className="text-[#0a0a0a] text-2xl font-semibold tracking-tight">{section.moreTitle}</h2>
                             <Link
-                                href="/blog"
+                                href={section.basePath}
                                 className="text-[14px] lg:text-[18px] font-normal font-poppins text-[rgba(108,108,108,1)] hover:text-transparent hover:bg-clip-text hover:bg-gradient-to-r hover:from-[#F51DA5] hover:to-[#5530FA] transition-all duration-300"
                             >
                                 <span className="underline">View more</span> &gt;
@@ -402,7 +425,7 @@ export default function BlogArticle({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {suggestedBlogs.map(suggestedBlog => (
-                                <BlogCard key={suggestedBlog.id} blog={suggestedBlog} />
+                                <BlogCard key={suggestedBlog.id} blog={suggestedBlog} basePath={section.basePath} />
                             ))}
                         </div>
                     </section>

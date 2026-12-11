@@ -1,5 +1,6 @@
 import { getServerSideSitemap, type ISitemapField } from 'next-sitemap';
 import { getCmsBlogs } from '@/lib/cms-blogs';
+import { getCmsNews } from '@/lib/cms-news';
 import { getPortfolio } from '@/lib/cms-portfolio';
 
 // Blog posts and portfolio items from the CMS for search engines. Listed in robots.txt and sitemap.xml by
@@ -31,6 +32,18 @@ export async function GET() {
             lastmod: new Date(item.updated_at || item.created_at).toISOString(),
             changefreq: 'monthly',
             priority: 0.6,
+        });
+    }
+
+    // Published News articles (drafts never come back from the CMS's public API)
+    const news = await getCmsNews(init).catch(() => []);
+    for (const item of news) {
+        if (!item.slug || item.no_index || !item.published) continue;
+        fields.push({
+            loc: `https://protonest.co/resources/news/${encodeURIComponent(item.slug)}`,
+            lastmod: new Date(item.updated_at || item.created_at).toISOString(),
+            changefreq: 'monthly',
+            priority: 0.7,
         });
     }
 

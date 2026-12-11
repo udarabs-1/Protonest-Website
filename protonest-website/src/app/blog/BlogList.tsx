@@ -163,8 +163,38 @@ const Cover = ({ blog, sizes, priority = false, eager = false }: { blog: Blog; s
   );
 };
 
-// Same sizes as the article page: author 15px, date 13px
-const Byline = ({ blog }: { blog: Blog }) => (
+/** Which list this is. The same page is used for the Blog and for News. */
+export type ListSection = {
+  /** e.g. "/blog" or "/resources/news" */
+  basePath: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  /** Search box label, e.g. "Search the blog" */
+  searchLabel: string;
+  /** Blog cards show the author; News cards only the date */
+  showAuthor: boolean;
+  /** Blog's structured data for search engines (News pages have their own metadata) */
+  blogJsonLd: boolean;
+};
+
+export const BLOG_LIST_SECTION: ListSection = {
+  basePath: '/blog',
+  eyebrow: 'Protonest Blog',
+  heading: 'IoT insights and guides',
+  intro: 'Practical articles on choosing sensors, batteries, displays and cloud backends, and on building reliable IoT products.',
+  searchLabel: 'Search the blog',
+  showAuthor: true,
+  blogJsonLd: true,
+};
+
+// Same sizes as the article page: author 15px, date 13px. News shows only the date.
+const Byline = ({ blog, showAuthor = true }: { blog: Blog; showAuthor?: boolean }) =>
+  !showAuthor ? (
+    <p className="mt-5 text-[0.8125rem] text-[#787774]">
+      <time dateTime={blog.published_at || blog.created_at}>{formatDate(blog.published_at || blog.created_at)}</time>
+    </p>
+  ) : (
   <div className="mt-5 flex items-center gap-3 text-[0.8125rem] text-[#787774]">
     <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-[#ececeb] bg-white">
       {blog.author_photo ? (
@@ -181,11 +211,11 @@ const Byline = ({ blog }: { blog: Blog }) => (
       {calculateReadTime(blog.content)}
     </span>
   </div>
-);
+  );
 
 // The newest post, shown large above the grid
-const FeaturedCard = ({ blog }: { blog: Blog }) => (
-  <Link href={`/blog/${blog.slug}`} className="group grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
+const FeaturedCard = ({ blog, section }: { blog: Blog; section: ListSection }) => (
+  <Link href={`${section.basePath}/${blog.slug}`} className="group grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
     <Cover blog={blog} sizes="(max-width: 768px) 100vw, 700px" priority />
     <div>
       {blog.categories?.[0] && <p className="text-sm font-medium text-[#787774]">{blog.categories[0]}</p>}
@@ -193,13 +223,13 @@ const FeaturedCard = ({ blog }: { blog: Blog }) => (
         {blog.title}
       </h2>
       <p className="mt-4 text-[1.05rem] leading-relaxed text-[#55534e] line-clamp-3">{blog.excerpt || extractExcerpt(blog.content, 220)}</p>
-      <Byline blog={blog} />
+      <Byline blog={blog} showAuthor={section.showAuthor} />
     </div>
   </Link>
 );
 
-const BlogCard = ({ blog, eager = false }: { blog: Blog; eager?: boolean }) => (
-  <Link href={`/blog/${blog.slug}`} className="group flex h-full flex-col">
+const BlogCard = ({ blog, section, eager = false }: { blog: Blog; section: ListSection; eager?: boolean }) => (
+  <Link href={`${section.basePath}/${blog.slug}`} className="group flex h-full flex-col">
     <Cover blog={blog} eager={eager} sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 400px" />
     {blog.categories?.[0] && <p className="mt-5 text-sm font-medium text-[#787774]">{blog.categories[0]}</p>}
     <h3 className="mt-2 text-xl font-bold leading-[1.3] tracking-[-0.01em] text-[#191919] group-hover:underline decoration-2 underline-offset-4">
@@ -207,7 +237,7 @@ const BlogCard = ({ blog, eager = false }: { blog: Blog; eager?: boolean }) => (
     </h3>
     <p className="mt-3 text-[0.95rem] leading-relaxed text-[#55534e] line-clamp-3">{blog.excerpt || extractExcerpt(blog.content)}</p>
     <div className="mt-auto">
-      <Byline blog={blog} />
+      <Byline blog={blog} showAuthor={section.showAuthor} />
     </div>
   </Link>
 );
@@ -217,9 +247,11 @@ const BlogCard = ({ blog, eager = false }: { blog: Blog; eager?: boolean }) => (
 export default function BlogList({
   initialBlogs,
   categories,
+  section = BLOG_LIST_SECTION,
 }: {
   initialBlogs: Blog[];
   categories: string[];
+  section?: ListSection;
 }) {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -266,19 +298,19 @@ export default function BlogList({
 
   return (
     <div className="overflow-x-hidden bg-white">
-      <BlogJsonLd />
+      {section.blogJsonLd && <BlogJsonLd />}
       <Navbar />
       <main className={`w-full ${BLOG_EDGE_PADDING} pt-12 pb-20 lg:pt-16 font-montserrat`}>
         {/* Same side space and width as the navbar: phone/tablet navbar below 1024px, desktop navbar above */}
         <div className={BLOG_EDGE_WIDTH}>
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <header className="max-w-[760px]">
-            <p className="text-base font-medium text-[#787774]">Protonest Blog</p>
+            <p className="text-base font-medium text-[#787774]">{section.eyebrow}</p>
             <h1 className="mt-3 text-[2.5rem] sm:text-[3.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-[#191919]">
-              IoT insights and guides
+              {section.heading}
             </h1>
             <p className="mt-4 text-lg sm:text-xl leading-relaxed text-[#55534e]">
-              Practical articles on choosing sensors, batteries, displays and cloud backends, and on building reliable IoT products.
+              {section.intro}
             </p>
           </header>
 
@@ -294,14 +326,15 @@ export default function BlogList({
                 setSearchTerm(e.target.value);
                 setShowAllBlogs(false);
               }}
-              aria-label="Search the blog"
+              aria-label={section.searchLabel}
               placeholder="Search articles"
               className="h-11 w-full rounded-lg border border-[#e3e2e0] bg-white pl-9 pr-3 text-[0.95rem] text-[#37352f] placeholder:text-[#9b9a97] focus:border-[#191919] focus:outline-none"
             />
           </form>
         </div>
 
-        {/* Category tabs; they scroll sideways when there are many */}
+        {/* Category tabs; they scroll sideways when there are many. Hidden when there are no categories (News). */}
+        {usedCategories.length > 0 ? (
         <nav aria-label="Blog categories" className="mt-12 flex gap-7 overflow-x-auto border-b border-[#ececeb] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" onClick={() => selectCategory(null)} className={tabClass(!selectedCategory)}>
             All posts
@@ -317,6 +350,9 @@ export default function BlogList({
             </button>
           ))}
         </nav>
+        ) : (
+          <div className="mt-12 border-b border-[#ececeb]" />
+        )}
 
         {filteredBlogs.length === 0 && (
           <div className="py-24 text-center">
@@ -344,7 +380,7 @@ export default function BlogList({
 
         {featured && (
           <section className="mt-12" aria-label="Latest post">
-            <FeaturedCard blog={featured} />
+            <FeaturedCard blog={featured} section={section} />
           </section>
         )}
 
@@ -354,7 +390,7 @@ export default function BlogList({
             className={`grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3 ${featured ? 'mt-16 border-t border-[#ececeb] pt-14' : 'mt-12'}`}
           >
             {visibleBlogs.map((blog, i) => (
-              <BlogCard key={blog.id} blog={blog} eager={i < 3} />
+              <BlogCard key={blog.id} blog={blog} section={section} eager={i < 3} />
             ))}
           </section>
         )}
