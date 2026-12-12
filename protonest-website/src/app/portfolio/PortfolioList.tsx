@@ -41,15 +41,15 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-10 cursor-pointer appearance-none rounded-full border py-0 pl-4 pr-9 text-[0.9rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
+        className={`h-10 cursor-pointer appearance-none rounded-full border py-0 pl-4 pr-9 font-poppins text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#5530FA]/40 ${
           value
-            ? "border-[#191919] bg-[#191919] text-white"
-            : "border-[#e3e2e0] bg-[#f7f7f5] text-[#37352f] hover:bg-[#efefed]"
+            ? "border-[#5530FA] bg-white text-[#5530FA] shadow-[5px_5px_20px_0px_rgba(0,0,0,0.06)]"
+            : "border-[#E7E3F0] bg-white text-[#6C6C6C] shadow-[5px_5px_20px_0px_rgba(0,0,0,0.06)] hover:border-[#5530FA]/40"
         }`}
       >
-        <option value="">{label}</option>
+        <option value="" className="bg-white text-[#333333]">{label}</option>
         {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>
+          <option key={optionValue} value={optionValue} className="bg-white text-[#333333]">
             {optionLabel}
           </option>
         ))}
@@ -61,7 +61,7 @@ function FilterSelect({
         fill="none"
         stroke="currentColor"
         strokeWidth="1.6"
-        style={{ color: value ? "#fff" : "#37352f" }}
+        style={{ color: value ? "#5530FA" : "#6C6C6C" }}
       >
         <path d="M2.5 4.5 6 8l3.5-3.5" />
       </svg>
@@ -100,7 +100,7 @@ function ProjectRow({ item, index }: { item: PortfolioItem; index: number }) {
       </Link>
 
       <div className="flex flex-col">
-        {industry && <p className={STYLE.label}>{industry}</p>}
+        {industry && <p className="font-poppins text-[14px] font-medium uppercase tracking-wide text-[#999999] lg:text-[15px]">{industry}</p>}
 
         <h2 className={`mt-2 ${STYLE.cardTitle}`}>
           <Link href={href} className="transition-colors hover:text-[#5530FA]">
@@ -109,28 +109,27 @@ function ProjectRow({ item, index }: { item: PortfolioItem; index: number }) {
         </h2>
 
         {(item.client_logo || item.client || item.country) && (
-          <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 ${STYLE.small}`}>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-poppins text-[15px] text-[#6C6C6C] lg:text-[16px]">
             {item.client_logo ? (
-              <span className="inline-flex h-8 items-center rounded-full border border-[#E7E3F0] px-3">
-                <Image
-                  src={item.client_logo}
-                  alt={item.client || ""}
-                  width={110}
-                  height={20}
-                  unoptimized={skipImageOptimization(item.client_logo)}
-                  className="h-5 w-auto object-contain"
-                />
-              </span>
+              <Image
+                src={item.client_logo}
+                alt={item.client || ""}
+                width={160}
+                height={28}
+                unoptimized={skipImageOptimization(item.client_logo)}
+                className="h-7 w-auto max-w-[160px] object-contain"
+              />
             ) : item.client ? (
-              <span className="inline-flex h-8 items-center rounded-full border border-[#E7E3F0] px-3 font-medium text-[#333333]">
-                {item.client}
-              </span>
+              <span className="font-medium text-[#333333]">{item.client}</span>
             ) : null}
+            {(item.client_logo || item.client) && item.country && (
+              <span aria-hidden="true" className="h-6 w-px bg-[#D9D9D9]" />
+            )}
             {item.country && <CountryFlag code={item.country_code} country={item.country} />}
           </div>
         )}
 
-        {oneSentence(item) && <p className={`mt-4 ${STYLE.small}`}>{oneSentence(item)}</p>}
+        {oneSentence(item) && <p className={`mt-5 ${STYLE.intro}`}>{oneSentence(item)}</p>}
 
         <div className="mt-8 md:mt-auto md:pt-8">
           <Link href={href} className={STYLE.link}>

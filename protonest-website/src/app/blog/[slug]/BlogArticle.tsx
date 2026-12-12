@@ -72,7 +72,7 @@ const ShareButtons = ({ url, title }: { url: string; title: string }) => {
     ];
 
     return (
-        <div className="mt-2 -ml-2 flex items-center gap-1 text-[#37352f]">
+        <div className="mt-2 -ml-2 flex items-center gap-1 text-[#6C6C6C]">
             {links.map(({ name, label, href }) => (
                 <a
                     key={name}
@@ -145,7 +145,7 @@ const TableOfContents = ({ items, isMobile = false }: { items: TocItem[], isMobi
 
     const tocContent = (
         <div className="article-toc rounded-lg border border-[#e5e5e5] bg-white p-6 w-full">
-            <h2 className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
+            <h2 className="font-montserrat text-[18px] font-medium text-[#333333]">
                 In this article
             </h2>
             {/* The full list is shown, with no inner scrollbar, like the Protonest Master blog */}
@@ -159,9 +159,9 @@ const TableOfContents = ({ items, isMobile = false }: { items: TocItem[], isMobi
                             <a
                                 href={`#${item.id}`}
                                 onClick={(e) => handleClick(e, item.id)}
-                                className={`block text-[0.9375rem] leading-6 transition-colors ${activeId === item.id
-                                    ? 'text-[#0a0a0a] font-semibold'
-                                    : 'text-[#3f3f46] hover:text-[#5530fa]'
+                                className={`block font-poppins text-[14px] leading-6 transition-colors ${activeId === item.id
+                                    ? 'text-[#5530FA] font-medium'
+                                    : 'text-[#6C6C6C] hover:text-[#5530fa]'
                                     }`}
                             >
                                 {item.text}
@@ -338,14 +338,14 @@ export default function BlogArticle({
                                 )}
                             </div>
                             <div>
-                                <p className="text-[0.95rem] leading-5 text-black/90">By {blog.author}</p>
-                                {blog.author_role && <p className="text-[0.95rem] leading-5 tracking-[0.01em] text-[#a39e98]">{blog.author_role}</p>}
+                                <p className="font-poppins text-[14px] font-medium leading-5 text-[#333333]">By {blog.author}</p>
+                                {blog.author_role && <p className="font-poppins text-[13px] leading-5 text-[#999999]">{blog.author_role}</p>}
                             </div>
                         </div>
                         )}
 
                         <div className="mt-12 sm:mt-[50px] xl:mt-[52px]">
-                            <p className="text-[0.95rem] font-medium uppercase tracking-[0.06em] text-black/55">Share this post</p>
+                            <p className={STYLE.label}>Share this post</p>
                             <ShareButtons url={shareUrl} title={blog.title} />
                         </div>
 
@@ -387,8 +387,8 @@ export default function BlogArticle({
 
                         <section className="mt-16 flex flex-col gap-6 rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                             <div>
-                                <p className="text-lg font-semibold text-[#0a0a0a]">Follow Protonest IoT</p>
-                                <p className="mt-1 text-sm text-[#52525b]">IoT product development insights, project updates and new articles.</p>
+                                <p className="font-montserrat text-[18px] font-medium text-[#333333]">Follow Protonest IoT</p>
+                                <p className={`mt-1 ${STYLE.small}`}>IoT product development insights, project updates and new articles.</p>
                             </div>
                             <div className="flex flex-wrap gap-3">
                                 {followLinks.map(({ name, label, href }) => (
@@ -416,7 +416,7 @@ export default function BlogArticle({
                 {suggestedBlogs.length > 0 && (
                     <section className="mt-24 border-t border-[#e5e5e5] pt-12">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-[#0a0a0a] text-2xl font-semibold tracking-tight">{section.moreTitle}</h2>
+                            <h2 className="font-montserrat text-[24px] font-medium text-[#333333] lg:text-[28px]">{section.moreTitle}</h2>
                             <Link
                                 href={section.basePath}
                                 className="text-[14px] lg:text-[18px] font-normal font-poppins text-[rgba(108,108,108,1)] hover:text-transparent hover:bg-clip-text hover:bg-gradient-to-r hover:from-[#F51DA5] hover:to-[#5530FA] transition-all duration-300"

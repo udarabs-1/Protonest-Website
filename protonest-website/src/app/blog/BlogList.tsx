@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ResourceHeader from '../components/resource-header';
+import { STYLE } from '@/lib/site-styles';
 import NewsletterSubscription from "../components/newsletter-subscription";
 import { skipImageOptimization } from "@/lib/cms-blogs";
 import { BLOG_EDGE_PADDING, BLOG_EDGE_WIDTH } from "@/lib/blog-layout";
@@ -174,6 +175,10 @@ export type ListSection = {
   intro: string;
   /** Search box label, e.g. "Search the blog" */
   searchLabel: string;
+  /** Placeholder in the search box */
+  searchPlaceholder: string;
+  /** Plural word for the items, e.g. "posts" or "news articles" */
+  itemsLabel: string;
   /** Blog cards show the author; News cards only the date */
   showAuthor: boolean;
   /** Blog's structured data for search engines (News pages have their own metadata) */
@@ -186,6 +191,8 @@ export const BLOG_LIST_SECTION: ListSection = {
   titleGradient: 'Articles',
   intro: 'Explore the latest articles from Protonest.',
   searchLabel: 'Search the blog',
+  searchPlaceholder: 'Search articles',
+  itemsLabel: 'posts',
   showAuthor: true,
   blogJsonLd: true,
 };
@@ -193,11 +200,11 @@ export const BLOG_LIST_SECTION: ListSection = {
 // Same sizes as the article page: author 15px, date 13px. News shows only the date.
 const Byline = ({ blog, showAuthor = true }: { blog: Blog; showAuthor?: boolean }) =>
   !showAuthor ? (
-    <p className="mt-5 text-[0.8125rem] text-[#787774]">
+    <p className="mt-5 font-poppins text-[13px] text-[#999999]">
       <time dateTime={blog.published_at || blog.created_at}>{formatDate(blog.published_at || blog.created_at)}</time>
     </p>
   ) : (
-  <div className="mt-5 flex items-center gap-3 text-[0.8125rem] text-[#787774]">
+  <div className="mt-5 flex items-center gap-3 font-poppins text-[13px] text-[#999999]">
     <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-[#ececeb] bg-white">
       {blog.author_photo ? (
         <Image src={blog.author_photo} unoptimized={skipImageOptimization(blog.author_photo)} alt="" fill sizes="28px" className="object-cover" />
@@ -206,7 +213,7 @@ const Byline = ({ blog, showAuthor = true }: { blog: Blog; showAuthor?: boolean 
       )}
     </span>
     <span className="truncate">
-      <span className="text-[0.9375rem] text-[#37352f]">{blog.author}</span>
+      <span className="text-[14px] font-medium text-[#333333]">{blog.author}</span>
       {' · '}
       {formatDate(blog.published_at || blog.created_at)}
       {' · '}
@@ -220,11 +227,11 @@ const FeaturedCard = ({ blog, section }: { blog: Blog; section: ListSection }) =
   <Link href={`${section.basePath}/${blog.slug}`} className="group grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
     <Cover blog={blog} sizes="(max-width: 768px) 100vw, 700px" priority />
     <div>
-      {blog.categories?.[0] && <p className="text-sm font-medium text-[#787774]">{blog.categories[0]}</p>}
-      <h2 className="mt-3 text-[1.75rem] sm:text-[2.25rem] font-bold leading-[1.15] tracking-[-0.015em] text-[#191919] group-hover:underline decoration-2 underline-offset-4">
+      {blog.categories?.[0] && <p className={STYLE.label}>{blog.categories[0]}</p>}
+      <h2 className="mt-3 font-montserrat text-[24px] font-medium leading-snug text-[#333333] transition-colors group-hover:text-[#5530FA] sm:text-[30px]">
         {blog.title}
       </h2>
-      <p className="mt-4 text-[1.05rem] leading-relaxed text-[#55534e] line-clamp-3">{blog.excerpt || extractExcerpt(blog.content, 220)}</p>
+      <p className={`mt-4 line-clamp-3 ${STYLE.intro}`}>{blog.excerpt || extractExcerpt(blog.content, 220)}</p>
       <Byline blog={blog} showAuthor={section.showAuthor} />
     </div>
   </Link>
@@ -233,11 +240,11 @@ const FeaturedCard = ({ blog, section }: { blog: Blog; section: ListSection }) =
 const BlogCard = ({ blog, section, eager = false }: { blog: Blog; section: ListSection; eager?: boolean }) => (
   <Link href={`${section.basePath}/${blog.slug}`} className="group flex h-full flex-col">
     <Cover blog={blog} eager={eager} sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 400px" />
-    {blog.categories?.[0] && <p className="mt-5 text-sm font-medium text-[#787774]">{blog.categories[0]}</p>}
-    <h3 className="mt-2 text-xl font-bold leading-[1.3] tracking-[-0.01em] text-[#191919] group-hover:underline decoration-2 underline-offset-4">
+    {blog.categories?.[0] && <p className={`mt-5 ${STYLE.label}`}>{blog.categories[0]}</p>}
+    <h3 className="mt-2 font-montserrat text-[21px] font-medium leading-snug text-[#333333] transition-colors group-hover:text-[#5530FA] xl:text-[25px]">
       {blog.title}
     </h3>
-    <p className="mt-3 text-[0.95rem] leading-relaxed text-[#55534e] line-clamp-3">{blog.excerpt || extractExcerpt(blog.content)}</p>
+    <p className={`mt-3 line-clamp-3 ${STYLE.small}`}>{blog.excerpt || extractExcerpt(blog.content)}</p>
     <div className="mt-auto">
       <Byline blog={blog} showAuthor={section.showAuthor} />
     </div>
@@ -294,8 +301,8 @@ export default function BlogList({
   }, []);
 
   const tabClass = (active: boolean) =>
-    `-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 text-[0.95rem] transition-colors ${
-      active ? 'border-[#191919] font-semibold text-[#191919]' : 'border-transparent text-[#787774] hover:text-[#191919]'
+    `-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 font-poppins text-[14px] transition-colors ${
+      active ? 'border-[#5530FA] font-medium text-[#5530FA]' : 'border-transparent text-[#6C6C6C] hover:text-[#333333]'
     }`;
 
   return (
@@ -320,7 +327,7 @@ export default function BlogList({
                 setShowAllBlogs(false);
               }}
               aria-label={section.searchLabel}
-              placeholder="Search articles"
+              placeholder={section.searchPlaceholder}
               className="h-full w-full bg-transparent pl-6 pr-12 font-poppins text-sm text-[#6c6c6c] placeholder:text-[#6c6c6c]/70 focus:outline-none"
             />
           </form>
@@ -349,12 +356,12 @@ export default function BlogList({
 
         {filteredBlogs.length === 0 && (
           <div className="py-24 text-center">
-            <p className="text-lg text-[#37352f]">
+            <p className={STYLE.intro}>
               {searchTerm.trim()
                 ? `No articles found for "${searchTerm.trim()}".`
                 : selectedCategory
                   ? `No articles in "${selectedCategory}" yet.`
-                  : 'No articles yet. Check back soon.'}
+                  : `No ${section.itemsLabel} yet. Check back soon.`}
             </p>
             {(searchTerm || selectedCategory) && (
               <button
@@ -363,9 +370,9 @@ export default function BlogList({
                   setSearchTerm('');
                   selectCategory(null);
                 }}
-                className="mt-5 rounded-lg border border-[#e3e2e0] px-5 py-2 text-[0.95rem] text-[#37352f] hover:bg-[#f7f7f5]"
+                className="mt-6 h-[45px] px-8 gradient-button font-poppins text-[14px]"
               >
-                Show all posts
+                Show all {section.itemsLabel}
               </button>
             )}
           </div>
@@ -396,7 +403,7 @@ export default function BlogList({
               aria-expanded={showAllBlogs}
               className="h-[45px] min-w-[180px] px-8 gradient-button font-poppins text-[14px] lg:h-[50px] lg:text-[15px] xl:text-[16px]"
             >
-              {showAllBlogs ? 'Show fewer posts' : `Show all ${gridBlogs.length} posts`}
+              {showAllBlogs ? `Show fewer ${section.itemsLabel}` : `Show all ${gridBlogs.length} ${section.itemsLabel}`}
             </button>
           </div>
         )}

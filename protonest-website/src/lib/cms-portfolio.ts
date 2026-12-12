@@ -123,8 +123,8 @@ const countryOf = (raw?: string) => {
 const APPROVED_LOGOS: [RegExp, string][] = [
   [/entryphone/i, '/protonest-client-entryphone.svg'],
   [/perseo/i, '/protonest-client-perseo.svg'],
-  // 1001cleanbox: add its logo file to /public and a line here, e.g.
-  // [/1001cleanbox/i, '/protonest-client-1001cleanbox.svg'],
+  // Clean'box wordmark from 1001cleanbox.com (tagline cropped off)
+  [/1001\s*clean\s*box|clean'?box/i, '/protonest-client-1001cleanbox.png'],
 ];
 
 const approvedLogo = (client?: string) => (client ? APPROVED_LOGOS.find(([name]) => name.test(client))?.[1] : undefined);

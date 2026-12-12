@@ -10,6 +10,8 @@ const NEWS_LIST: ListSection = {
     titleGradient: 'News',
     intro: 'Explore news from Protonest.',
     searchLabel: 'Search the news',
+    searchPlaceholder: 'Search news',
+    itemsLabel: 'news articles',
     showAuthor: false,
     blogJsonLd: false,
 };

@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+// Every flag is drawn in the same 24x16 box (cropped to fit), so a wide flag like the UK's
+// is no bigger than a 3:2 flag like Italy's.
 // Flags we have in /public/flags. Pictures rather than emoji: Windows shows flag emoji as two
 // letters ("GB"), so a picture is the only way the flag looks the same for every visitor.
 const FLAGS = new Set(["gb", "us", "it", "fr", "de", "nl", "lk"]);
@@ -12,10 +14,10 @@ export default function CountryFlag({ code, country, className = "" }: { code?: 
         <Image
           src={`/flags/${code}.svg`}
           alt=""
-          width={22}
-          height={15}
+          width={24}
+          height={16}
           unoptimized
-          className="h-[15px] w-auto rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]"
+          className="h-4 w-6 shrink-0 rounded-[2px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.08)]"
         />
       )}
       {country}
