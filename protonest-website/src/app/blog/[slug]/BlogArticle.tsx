@@ -1,5 +1,6 @@
 'use client';
 
+import { STYLE } from '@/lib/site-styles';
 import Footer from "@/app/components/footer";
 import Navbar from "@/app/components/navbar";
 import Image from "next/image";
@@ -235,7 +236,7 @@ const BlogCard = ({ blog, basePath }: { blog: Blog; basePath: string }) => {
 
 /** Where the article lives. The same page is used for Blog posts and for News articles. */
 export type ArticleSection = {
-    /** e.g. "/blog" or "/resources/news" */
+    /** e.g. "/resources/blog" or "/resources/news" */
     basePath: string;
     /** Back link text, e.g. "All posts" or "All news" */
     allLabel: string;
@@ -246,7 +247,7 @@ export type ArticleSection = {
 };
 
 export const BLOG_SECTION: ArticleSection = {
-    basePath: '/blog',
+    basePath: '/resources/blog',
     allLabel: 'All posts',
     moreTitle: 'Explore More Articles',
     showAuthor: true,
@@ -304,7 +305,7 @@ export default function BlogArticle({
                     </div>
 
                     <header className="mt-8 min-w-0 lg:col-start-2 lg:row-start-1 lg:mt-0">
-                        <p className="text-[0.95rem] leading-[22px] text-black/60">
+                        <p className={STYLE.details}>
                             Published <time dateTime={publishDate}>{formatDate(publishDate)}</time>
                             {blog.categories?.[0] && (
                                 <>
@@ -316,7 +317,7 @@ export default function BlogArticle({
                             )}
                         </p>
 
-                        <h1 className="mt-[36px] text-[2.25rem] sm:text-[3rem] lg:text-[2.75rem] xl:text-[3rem] font-bold leading-[1.04] tracking-[-0.035em] text-black/90 text-balance">
+                        <h1 className={`mt-[28px] text-balance ${STYLE.articleTitle}`}>
                             {blog.title}
                         </h1>
 
@@ -380,7 +381,8 @@ export default function BlogArticle({
 
                         <article
                             className="blog-article"
-                            dangerouslySetInnerHTML={{ __html: blog.content }}
+                            // One H1 per page (the title): any H1 in the body is shown as an H2
+                            dangerouslySetInnerHTML={{ __html: blog.content.replace(/<h1(\s|>)/gi, '<h2$1').replace(/<\/h1>/gi, '</h2>') }}
                         />
 
                         <section className="mt-16 flex flex-col gap-6 rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">

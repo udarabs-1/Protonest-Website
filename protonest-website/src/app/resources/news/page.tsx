@@ -6,9 +6,9 @@ export const revalidate = 60;
 
 const NEWS_LIST: ListSection = {
     basePath: '/resources/news',
-    eyebrow: 'Protonest News',
-    heading: 'News and announcements',
-    intro: 'Protonest wins and company updates: new partnerships, awards, project milestones, launches and events.',
+    titlePlain: 'Latest',
+    titleGradient: 'News',
+    intro: 'Explore news from Protonest.',
     searchLabel: 'Search the news',
     showAuthor: false,
     blogJsonLd: false,

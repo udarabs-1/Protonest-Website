@@ -25,7 +25,7 @@ export default function Navbar() {
   const pathname = usePathname();
   // The blog, news and portfolio use wider page edges (logo further left, Book a Call further right),
   // so the navbar lines up with their content; see lib/blog-layout
-  const isBlog = ['/blog', '/resources/news', '/portfolio'].some(
+  const isBlog = ['/blog', '/portfolio', '/resources'].some(
     (base) => pathname === base || pathname?.startsWith(`${base}/`),
   );
   const showCareersAuth = pathname === SITE_LINKS.careers;

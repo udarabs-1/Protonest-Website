@@ -23,7 +23,7 @@ export default function BlogArticleError({ reset }: { error: Error; reset: () =>
                             Try again
                         </button>
                         <Link
-                            href="/blog"
+                            href="/resources/blog"
                             className="px-6 py-2 bg-[#5530fa] text-white rounded-lg font-poppins hover:bg-[#4520d9] transition-colors inline-block"
                         >
                             View All Blogs

@@ -5,6 +5,7 @@ import Navbar from "@/app/components/navbar";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ResourceHeader from '../components/resource-header';
 import NewsletterSubscription from "../components/newsletter-subscription";
 import { skipImageOptimization } from "@/lib/cms-blogs";
 import { BLOG_EDGE_PADDING, BLOG_EDGE_WIDTH } from "@/lib/blog-layout";
@@ -61,8 +62,8 @@ const blogJsonLd = {
     },
     {
       "@type": "CollectionPage",
-      "@id": "https://protonest.co/blog#webpage",
-      url: "https://protonest.co/blog",
+      "@id": "https://protonest.co/resources/blog#webpage",
+      url: "https://protonest.co/resources/blog",
       name: "Blog | Protonest",
       description:
         "Read the Protonest IoT blog for practical articles, guides, reliability tests, and product development insights.",
@@ -80,13 +81,13 @@ const blogJsonLd = {
         caption: "Protonest IoT blog articles and product development insights",
       },
       breadcrumb: {
-        "@id": "https://protonest.co/blog#breadcrumb",
+        "@id": "https://protonest.co/resources/blog#breadcrumb",
       },
       inLanguage: "en",
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://protonest.co/blog#breadcrumb",
+      "@id": "https://protonest.co/resources/blog#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -98,7 +99,7 @@ const blogJsonLd = {
           "@type": "ListItem",
           position: 2,
           name: "Blog",
-          item: "https://protonest.co/blog",
+          item: "https://protonest.co/resources/blog",
         },
       ],
     },
@@ -165,10 +166,11 @@ const Cover = ({ blog, sizes, priority = false, eager = false }: { blog: Blog; s
 
 /** Which list this is. The same page is used for the Blog and for News. */
 export type ListSection = {
-  /** e.g. "/blog" or "/resources/news" */
+  /** e.g. "/resources/blog" or "/resources/news" */
   basePath: string;
-  eyebrow: string;
-  heading: string;
+  /** Title: grey part, then gradient part, e.g. "Blog" + "Articles" */
+  titlePlain: string;
+  titleGradient: string;
   intro: string;
   /** Search box label, e.g. "Search the blog" */
   searchLabel: string;
@@ -179,10 +181,10 @@ export type ListSection = {
 };
 
 export const BLOG_LIST_SECTION: ListSection = {
-  basePath: '/blog',
-  eyebrow: 'Protonest Blog',
-  heading: 'IoT insights and guides',
-  intro: 'Practical articles on choosing sensors, batteries, displays and cloud backends, and on building reliable IoT products.',
+  basePath: '/resources/blog',
+  titlePlain: 'Blog',
+  titleGradient: 'Articles',
+  intro: 'Explore the latest articles from Protonest.',
   searchLabel: 'Search the blog',
   showAuthor: true,
   blogJsonLd: true,
@@ -304,21 +306,12 @@ export default function BlogList({
         {/* Same side space and width as the navbar: phone/tablet navbar below 1024px, desktop navbar above */}
         <div className={BLOG_EDGE_WIDTH}>
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <header className="max-w-[760px]">
-            <p className="text-base font-medium text-[#787774]">{section.eyebrow}</p>
-            <h1 className="mt-3 text-[2.5rem] sm:text-[3.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-[#191919]">
-              {section.heading}
-            </h1>
-            <p className="mt-4 text-lg sm:text-xl leading-relaxed text-[#55534e]">
-              {section.intro}
-            </p>
-          </header>
+          {/* Same title and intro as Portfolio and News */}
+          <ResourceHeader plain={section.titlePlain} gradient={section.titleGradient} intro={section.intro} />
 
-          <form role="search" onSubmit={(e) => e.preventDefault()} className="relative w-full shrink-0 md:max-w-[420px] lg:w-[300px] lg:max-w-none">
-            <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9b9a97]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
+          {/* The site's search field style (white, rounded, soft shadow, search icon on the right) */}
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="relative h-[50px] w-full shrink-0 overflow-hidden rounded-[20px] bg-white shadow-[5px_5px_20px_0px_rgba(0,0,0,0.10)] md:max-w-[420px] lg:w-[340px] lg:max-w-none">
+            <Image src="/search.svg" alt="" width={20} height={20} className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2" />
             <input
               type="search"
               value={searchTerm}
@@ -328,7 +321,7 @@ export default function BlogList({
               }}
               aria-label={section.searchLabel}
               placeholder="Search articles"
-              className="h-11 w-full rounded-lg border border-[#e3e2e0] bg-white pl-9 pr-3 text-[0.95rem] text-[#37352f] placeholder:text-[#9b9a97] focus:border-[#191919] focus:outline-none"
+              className="h-full w-full bg-transparent pl-6 pr-12 font-poppins text-sm text-[#6c6c6c] placeholder:text-[#6c6c6c]/70 focus:outline-none"
             />
           </form>
         </div>
@@ -401,7 +394,7 @@ export default function BlogList({
               type="button"
               onClick={() => setShowAllBlogs((prev) => !prev)}
               aria-expanded={showAllBlogs}
-              className="rounded-lg border border-[#e3e2e0] px-6 py-2.5 text-[0.95rem] font-medium text-[#37352f] transition-colors hover:bg-[#f7f7f5]"
+              className="h-[45px] min-w-[180px] px-8 gradient-button font-poppins text-[14px] lg:h-[50px] lg:text-[15px] xl:text-[16px]"
             >
               {showAllBlogs ? 'Show fewer posts' : `Show all ${gridBlogs.length} posts`}
             </button>

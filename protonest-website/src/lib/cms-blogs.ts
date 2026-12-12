@@ -84,6 +84,19 @@ export const mediaBlur = (media: Media): string | undefined =>
 export const skipImageOptimization = (src?: string | null): boolean =>
   Boolean(src && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(src));
 
+/**
+ * Blog and Portfolio moved to /resources/blog and /resources/portfolio. Canonical URLs saved in
+ * the CMS SEO tab before the move still point at the old addresses; this points them at the new ones.
+ */
+export const moveToResources = (url?: string | null): string | undefined => {
+  const value = url?.trim();
+  if (!value) return undefined;
+  return value
+    .replace(/^(https?:\/\/[^/]+)\/blog(\/|$)/, '$1/resources/blog$2')
+    .replace(/^(https?:\/\/[^/]+)\/portfolio\/project\//, '$1/resources/portfolio/')
+    .replace(/^(https?:\/\/[^/]+)\/portfolio(\/|$)/, '$1/resources/portfolio$2');
+};
+
 const names = (items?: Named[] | null): string[] =>
   (items ?? []).flatMap((item) => (item && typeof item === 'object' && item.name ? [item.name] : []));
 
@@ -105,7 +118,7 @@ const toBlog = (post: PayloadPost): CmsBlog => ({
   seo_title: post.seo?.title?.trim() || undefined,
   seo_description: post.seo?.description?.trim() || undefined,
   seo_image: mediaUrl(post.seo?.image),
-  canonical_url: post.seo?.canonicalURL?.trim() || undefined,
+  canonical_url: moveToResources(post.seo?.canonicalURL),
   no_index: Boolean(post.seo?.noIndex),
   published: post._status !== 'draft',
   published_at: post.publishedAt ?? undefined,

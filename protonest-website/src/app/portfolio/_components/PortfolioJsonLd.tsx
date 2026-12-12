@@ -33,8 +33,8 @@ const portfolioJsonLd = {
     },
     {
       "@type": "CollectionPage",
-      "@id": "https://protonest.co/portfolio#webpage",
-      url: "https://protonest.co/portfolio",
+      "@id": "https://protonest.co/resources/portfolio#webpage",
+      url: "https://protonest.co/resources/portfolio",
       name: "Portfolio | Protonest",
       description: "Explore the portfolio of projects delivered by Protonest.",
       isPartOf: {
@@ -51,13 +51,13 @@ const portfolioJsonLd = {
         caption: "Protonest IoT portfolio and connected product projects",
       },
       breadcrumb: {
-        "@id": "https://protonest.co/portfolio#breadcrumb",
+        "@id": "https://protonest.co/resources/portfolio#breadcrumb",
       },
       inLanguage: "en",
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://protonest.co/portfolio#breadcrumb",
+      "@id": "https://protonest.co/resources/portfolio#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -69,7 +69,7 @@ const portfolioJsonLd = {
           "@type": "ListItem",
           position: 2,
           name: "Portfolio",
-          item: "https://protonest.co/portfolio",
+          item: "https://protonest.co/resources/portfolio",
         },
       ],
     },

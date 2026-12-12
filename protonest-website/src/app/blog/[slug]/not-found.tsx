@@ -13,7 +13,7 @@ export default function BlogArticleNotFound() {
                         The blog post you are looking for does not exist or has been removed.
                     </p>
                     <Link
-                        href="/blog"
+                        href="/resources/blog"
                         className="px-6 py-2 bg-[#5530fa] text-white rounded-lg font-poppins hover:bg-[#4520d9] transition-colors inline-block"
                     >
                         View All Blogs

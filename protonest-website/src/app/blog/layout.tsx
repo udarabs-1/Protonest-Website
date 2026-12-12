@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Blog | Protonest",
   description,
   alternates: {
-    canonical: "https://protonest.co/blog",
+    canonical: "https://protonest.co/resources/blog",
   },
   robots: {
     index: true,
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: "https://protonest.co/blog",
+    url: "https://protonest.co/resources/blog",
     siteName: "Protonest",
     title: "Blog | Protonest",
     description,

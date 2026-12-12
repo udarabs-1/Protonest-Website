@@ -17,7 +17,7 @@ export async function GET() {
     const fields: ISitemapField[] = blogs
         .filter((blog) => blog.published && blog.slug)
         .map((blog) => ({
-            loc: `https://protonest.co/blog/${blog.slug}`,
+            loc: `https://protonest.co/resources/blog/${blog.slug}`,
             lastmod: new Date(blog.updated_at || blog.created_at).toISOString(),
             changefreq: 'monthly',
             priority: 0.7,
@@ -28,7 +28,7 @@ export async function GET() {
     for (const item of projects) {
         if (!item.slug || item.no_index) continue;
         fields.push({
-            loc: `https://protonest.co/portfolio/project/${encodeURIComponent(item.slug)}`,
+            loc: `https://protonest.co/resources/portfolio/${encodeURIComponent(item.slug)}`,
             lastmod: new Date(item.updated_at || item.created_at).toISOString(),
             changefreq: 'monthly',
             priority: 0.6,

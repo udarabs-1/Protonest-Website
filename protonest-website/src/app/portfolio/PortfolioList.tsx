@@ -6,16 +6,20 @@ import { useEffect, useMemo, useState } from "react";
 
 import { BLOG_EDGE_PADDING, BLOG_EDGE_WIDTH } from "@/lib/blog-layout";
 import { skipImageOptimization } from "@/lib/cms-blogs";
-import { INDUSTRIES, REGIONS, type PortfolioItem, type PortfolioTestimonial } from "@/lib/cms-portfolio";
+import { INDUSTRIES, REGIONS, type PortfolioItem } from "@/lib/cms-portfolio";
+import { STYLE } from "@/lib/site-styles";
+import { ArrowUpRight } from "lucide-react";
 import FinalCTA from "../components/final-cta";
 import Footer from "../components/footer";
 import Navbar from "../components/navbar";
+import ResourceHeader from "../components/resource-header";
+import TestimonialSection from "../components/testimonials";
+import CountryFlag from "./_components/CountryFlag";
 import PortfolioJsonLd from "./_components/PortfolioJsonLd";
 import { itemHref, oneSentence } from "./_components/portfolio-ui";
 
 type Props = {
   projects: PortfolioItem[];
-  testimonials: PortfolioTestimonial[];
 };
 
 // ---------- Small pieces ----------
@@ -65,19 +69,20 @@ function FilterSelect({
   );
 }
 
-// One project: picture on the left; client, title, industry | country, one-sentence summary
-// and "View case study" on the right. Stacked on phones.
+// One project: picture on the left; on the right the industry, title, client logo (or name) with
+// the country flag and name, a one-sentence description, and "View case study" at the bottom.
+// Text styles are the Access Control page's (see lib/site-styles). Stacked on phones.
 function ProjectRow({ item, index }: { item: PortfolioItem; index: number }) {
   const src = item.cover_image || item.cover_card;
   const href = itemHref(item.slug);
   const industry = item.industry ? INDUSTRIES[item.industry] : undefined;
 
   return (
-    <article className="group grid grid-cols-1 items-center gap-6 py-10 md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:gap-10 lg:gap-14">
+    <article className="group grid grid-cols-1 gap-6 py-10 md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:items-stretch md:gap-10 lg:gap-14">
       <Link
         href={href}
         aria-label={item.title}
-        className="relative block aspect-[16/9] w-full overflow-hidden rounded-xl bg-[#f1f0f6]"
+        className="relative block aspect-[16/9] w-full self-center overflow-hidden rounded-xl bg-[#f1f0f6]"
       >
         {src && (
           <Image
@@ -94,97 +99,60 @@ function ProjectRow({ item, index }: { item: PortfolioItem; index: number }) {
         )}
       </Link>
 
-      <div>
-        {item.client_logo ? (
-          <Image
-            src={item.client_logo}
-            alt={item.client || ""}
-            width={160}
-            height={32}
-            unoptimized={skipImageOptimization(item.client_logo)}
-            className="h-7 w-auto object-contain object-left"
-          />
-        ) : item.client ? (
-          <p className="text-[0.95rem] font-semibold leading-7 text-[#55534e]">{item.client}</p>
-        ) : null}
+      <div className="flex flex-col">
+        {industry && <p className={STYLE.label}>{industry}</p>}
 
-        <h2 className="mt-3 text-[1.5rem] font-bold leading-tight tracking-[-0.01em] text-[#191919] sm:text-[1.75rem]">
-          <Link href={href} className="hover:underline hover:decoration-1 hover:underline-offset-4">
+        <h2 className={`mt-2 ${STYLE.cardTitle}`}>
+          <Link href={href} className="transition-colors hover:text-[#5530FA]">
             {item.title}
           </Link>
         </h2>
 
-        {(industry || item.country) && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 text-[0.95rem] text-[#787774]">
-            {industry && <span>{industry}</span>}
-            {industry && item.country && <span aria-hidden="true" className="h-4 w-px bg-[#d9d8d5]" />}
-            {item.country && <span>{item.country}</span>}
-          </p>
+        {(item.client_logo || item.client || item.country) && (
+          <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 ${STYLE.small}`}>
+            {item.client_logo ? (
+              <span className="inline-flex h-8 items-center rounded-full border border-[#E7E3F0] px-3">
+                <Image
+                  src={item.client_logo}
+                  alt={item.client || ""}
+                  width={110}
+                  height={20}
+                  unoptimized={skipImageOptimization(item.client_logo)}
+                  className="h-5 w-auto object-contain"
+                />
+              </span>
+            ) : item.client ? (
+              <span className="inline-flex h-8 items-center rounded-full border border-[#E7E3F0] px-3 font-medium text-[#333333]">
+                {item.client}
+              </span>
+            ) : null}
+            {item.country && <CountryFlag code={item.country_code} country={item.country} />}
+          </div>
         )}
 
-        {oneSentence(item) && (
-          <p className="mt-4 text-base leading-relaxed text-[#37352f] sm:text-[1.05rem]">{oneSentence(item)}</p>
-        )}
+        {oneSentence(item) && <p className={`mt-4 ${STYLE.small}`}>{oneSentence(item)}</p>}
 
-        <Link
-          href={href}
-          className="mt-5 inline-flex items-center gap-2 text-[1rem] font-semibold text-[#5530FA] hover:text-[#3f1fd6]"
-        >
-          View case study
-          <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
-            →
-          </span>
-        </Link>
+        <div className="mt-8 md:mt-auto md:pt-8">
+          <Link href={href} className={STYLE.link}>
+            <span>View case study</span>
+            <ArrowUpRight
+              className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              strokeWidth={1.8}
+            />
+          </Link>
+        </div>
       </div>
     </article>
   );
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-
-function TestimonialCard({ testimonial }: { testimonial: PortfolioTestimonial }) {
-  return (
-    <figure className="flex h-full flex-col rounded-xl border border-[#e5e5e5] bg-white p-6">
-      <blockquote className="flex-1 text-[0.98rem] leading-relaxed text-[#37352f]">“{testimonial.quote}”</blockquote>
-      <figcaption className="mt-5 flex items-center gap-3">
-        {testimonial.photo ? (
-          <Image
-            src={testimonial.photo}
-            alt=""
-            width={40}
-            height={40}
-            unoptimized={skipImageOptimization(testimonial.photo)}
-            className="h-10 w-10 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f1f0f6] text-[0.85rem] font-semibold text-[#5530FA]">
-            {initials(testimonial.name)}
-          </span>
-        )}
-        <div className="min-w-0">
-          <p className="text-[0.95rem] font-semibold text-[#191919]">{testimonial.name}</p>
-          <p className="truncate text-[0.85rem] text-[#787774]">
-            {[testimonial.role, testimonial.company].filter(Boolean).join(", ")}
-          </p>
-        </div>
-      </figcaption>
-    </figure>
-  );
-}
-
 // ---------- Page ----------
 
-export default function PortfolioList({ projects, testimonials }: Props) {
+export default function PortfolioList({ projects }: Props) {
   const [industry, setIndustry] = useState("");
   const [region, setRegion] = useState("");
 
-  // Filters live in the address (/portfolio?industry=access-control) so a view can be shared
+  // Filters live in the address (/resources/portfolio?industry=access-control) so a view can be shared
   useEffect(() => {
     const read = () => {
       const params = new URLSearchParams(window.location.search);
@@ -203,7 +171,7 @@ export default function PortfolioList({ projects, testimonials }: Props) {
     if (nextIndustry) params.set("industry", nextIndustry);
     if (nextRegion) params.set("region", nextRegion);
     const query = params.toString();
-    window.history.replaceState(null, "", `/portfolio${query ? `?${query}` : ""}`);
+    window.history.replaceState(null, "", `/resources/portfolio${query ? `?${query}` : ""}`);
   };
 
   // Only offer filter options that have at least one project
@@ -234,14 +202,7 @@ export default function PortfolioList({ projects, testimonials }: Props) {
       {/* Same white page and spacing as the Protonest Blog */}
       <main className={`w-full ${BLOG_EDGE_PADDING} pb-20 pt-12 font-montserrat lg:pt-16`}>
         <div className={BLOG_EDGE_WIDTH}>
-          <header className="max-w-[760px]">
-            <h1 className="text-[2.25rem] font-bold leading-[1.1] tracking-[-0.02em] text-[#191919] sm:text-[2.75rem]">
-              Portfolio
-            </h1>
-            <p className="mt-3 text-lg leading-relaxed text-[#55534e] sm:text-xl">
-              Explore projects delivered by Protonest.
-            </p>
-          </header>
+          <ResourceHeader gradient="Portfolio" intro="Explore projects delivered by Protonest." />
 
           {(industryOptions.length > 0 || regionOptions.length > 0) && (
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -271,7 +232,7 @@ export default function PortfolioList({ projects, testimonials }: Props) {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-[0.9rem] font-medium text-[#5530FA] hover:underline"
+                  className="font-poppins text-[14px] font-medium text-[#5530FA] hover:underline"
                 >
                   Clear filters
                 </button>
@@ -288,7 +249,7 @@ export default function PortfolioList({ projects, testimonials }: Props) {
               </div>
             ) : (
               <div className="py-20 text-center">
-                <p className="text-lg font-medium text-[#191919]">
+                <p className={STYLE.intro}>
                   {projects.length ? "No projects match these filters." : "No projects to show yet."}
                 </p>
                 {projects.length > 0 && (
@@ -304,18 +265,11 @@ export default function PortfolioList({ projects, testimonials }: Props) {
             )}
           </div>
 
-          {testimonials.length > 0 && (
-            <section className="mt-16 border-t border-[#e5e5e5] pt-12">
-              <h2 className="text-[1.75rem] font-bold tracking-[-0.01em] text-[#191919]">What our clients say</h2>
-              <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {testimonials.slice(0, 6).map((testimonial) => (
-                  <TestimonialCard key={testimonial.id} testimonial={testimonial} />
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       </main>
+
+      {/* Same "What Our Clients Say" section as the home page */}
+      <TestimonialSection />
 
       <FinalCTA />
       <Footer />

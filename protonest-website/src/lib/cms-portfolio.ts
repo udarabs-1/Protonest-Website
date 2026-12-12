@@ -1,7 +1,7 @@
 // Portfolio (client projects) from Protonest CMS, in the shape the portfolio pages use.
 // Only the CMS is used: the old backend (api.protonest.co) had placeholder entries.
 
-import { cmsFetch, mediaBlur, mediaSizeUrl, mediaUrl, tenantQuery, type Media } from './cms-blogs';
+import { cmsFetch, mediaBlur, mediaSizeUrl, mediaUrl, moveToResources, tenantQuery, type Media } from './cms-blogs';
 import { splitProjectFacts } from './portfolio-facts';
 
 // Same values as the CMS (protonest-cms/src/lib/portfolioOptions.ts)
@@ -120,7 +120,12 @@ const countryOf = (raw?: string) => {
 };
 
 /** Client logos approved for the website (files in /public). Other clients show their name as text. */
-const APPROVED_LOGOS: [RegExp, string][] = [[/entryphone/i, '/protonest-client-entryphone.svg']];
+const APPROVED_LOGOS: [RegExp, string][] = [
+  [/entryphone/i, '/protonest-client-entryphone.svg'],
+  [/perseo/i, '/protonest-client-perseo.svg'],
+  // 1001cleanbox: add its logo file to /public and a line here, e.g.
+  // [/1001cleanbox/i, '/protonest-client-1001cleanbox.svg'],
+];
 
 const approvedLogo = (client?: string) => (client ? APPROVED_LOGOS.find(([name]) => name.test(client))?.[1] : undefined);
 
@@ -158,7 +163,7 @@ const toItem = (doc: PayloadProject): PortfolioItem => {
     seo_title: doc.seo?.title?.trim() || undefined,
     seo_description: doc.seo?.description?.trim() || doc.summary?.trim() || undefined,
     seo_image: mediaUrl(doc.seo?.image),
-    canonical_url: doc.seo?.canonicalURL?.trim() || undefined,
+    canonical_url: moveToResources(doc.seo?.canonicalURL),
     no_index: Boolean(doc.seo?.noIndex),
     published_at: doc.publishedAt ?? undefined,
     created_at: doc.publishedAt ?? doc.createdAt,
