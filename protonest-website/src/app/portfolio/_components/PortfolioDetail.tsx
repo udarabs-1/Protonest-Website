@@ -15,7 +15,7 @@ import { CMS_URL, skipImageOptimization } from "@/lib/cms-blogs";
 import { getPortfolio, getPortfolioItem, INDUSTRIES } from "@/lib/cms-portfolio";
 import { STYLE } from "@/lib/site-styles";
 import CountryFlag from "./CountryFlag";
-import { itemExcerpt, itemHref, removeSection } from "./portfolio-ui";
+import { itemExcerpt, itemHref, logoHeightClass, removeSection, WORDMARK_LOGO } from "./portfolio-ui";
 
 // The case-study page: /resources/portfolio/[slug] (served from src/app/portfolio/project/[slug])
 // Order: back link, title, facts row (Client, Location, Industry, Duration), large image, body.
@@ -72,18 +72,21 @@ export default async function PortfolioDetail({ slug }: { slug: string }) {
   const facts = [
     (item.client_logo || item.client) && (
       <Fact key="client" label="Client">
-        {item.client_logo ? (
-          <Image
-            src={item.client_logo}
-            alt={item.client || ""}
-            width={140}
-            height={28}
-            unoptimized={skipImageOptimization(item.client_logo)}
-            className="h-7 w-auto object-contain object-left"
-          />
-        ) : (
-          item.client
-        )}
+        {/* A round badge logo (like Perseo's) is too small to read alone, so the name goes next to it.
+            Logos that already spell out the name (wordmarks) are shown alone. */}
+        <span className="inline-flex items-center gap-3">
+          {item.client_logo && (
+            <Image
+              src={item.client_logo}
+              alt=""
+              width={160}
+              height={36}
+              unoptimized={skipImageOptimization(item.client_logo)}
+              className={`${logoHeightClass(item.client_logo, "detail")} w-auto max-w-[140px] shrink-0 object-contain object-left`}
+            />
+          )}
+          {!(item.client_logo && WORDMARK_LOGO.test(item.client_logo)) && item.client}
+        </span>
       </Fact>
     ),
     item.country && (

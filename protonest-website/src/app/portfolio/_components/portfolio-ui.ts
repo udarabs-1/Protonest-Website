@@ -54,3 +54,14 @@ export const removeSection = (html: string, heading: RegExp): string => {
   const end = next?.index ?? html.search(/<\/div>\s*$/);
   return html.slice(0, start) + html.slice(end === -1 ? html.length : end);
 };
+
+// Approved logos that already contain the client's name (see APPROVED_LOGOS in cms-portfolio.ts).
+// Next to these the client name is not repeated; other logos (e.g. Perseo's round badge) get the name.
+export const WORDMARK_LOGO = /protonest-client-(entryphone|1001cleanbox)\./;
+
+// Height of each client logo. Most logos have white space around the name, but the Clean'box
+// wordmark is cropped tight, so it is drawn smaller to look the same size as Entryphone's.
+export function logoHeightClass(src: string, size: "list" | "detail"): string {
+  if (/protonest-client-1001cleanbox\./.test(src)) return size === "list" ? "h-[18px]" : "h-[22px]";
+  return size === "list" ? "h-7" : "h-9";
+}

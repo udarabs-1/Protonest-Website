@@ -16,7 +16,7 @@ import ResourceHeader from "../components/resource-header";
 import TestimonialSection from "../components/testimonials";
 import CountryFlag from "./_components/CountryFlag";
 import PortfolioJsonLd from "./_components/PortfolioJsonLd";
-import { itemHref, oneSentence } from "./_components/portfolio-ui";
+import { itemHref, logoHeightClass, oneSentence, WORDMARK_LOGO } from "./_components/portfolio-ui";
 
 type Props = {
   projects: PortfolioItem[];
@@ -110,18 +110,24 @@ function ProjectRow({ item, index }: { item: PortfolioItem; index: number }) {
 
         {(item.client_logo || item.client || item.country) && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-poppins text-[15px] text-[#6C6C6C] lg:text-[16px]">
-            {item.client_logo ? (
-              <Image
-                src={item.client_logo}
-                alt={item.client || ""}
-                width={160}
-                height={28}
-                unoptimized={skipImageOptimization(item.client_logo)}
-                className="h-7 w-auto max-w-[160px] object-contain"
-              />
-            ) : item.client ? (
-              <span className="font-medium text-[#333333]">{item.client}</span>
-            ) : null}
+            {(item.client_logo || item.client) && (
+              <span className="inline-flex items-center gap-2.5">
+                {item.client_logo && (
+                  <Image
+                    src={item.client_logo}
+                    alt=""
+                    width={160}
+                    height={28}
+                    unoptimized={skipImageOptimization(item.client_logo)}
+                    className={`${logoHeightClass(item.client_logo, "list")} w-auto max-w-[160px] shrink-0 object-contain`}
+                  />
+                )}
+                {/* The name is left out next to a logo that already spells it (a wordmark) */}
+                {!(item.client_logo && WORDMARK_LOGO.test(item.client_logo)) && (
+                  <span className="font-medium text-[#333333]">{item.client}</span>
+                )}
+              </span>
+            )}
             {(item.client_logo || item.client) && item.country && (
               <span aria-hidden="true" className="h-6 w-px bg-[#D9D9D9]" />
             )}
