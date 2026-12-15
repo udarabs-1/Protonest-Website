@@ -23,7 +23,6 @@ interface DashboardSidebarProps {
 const baseSidebarItems: SidebarItem[] = [
     { icon: 'solar:chart-square-bold-duotone', label: 'Dashboard Overview', path: '/dashboard' },
     { icon: 'solar:folder-with-files-bold-duotone', label: 'All Jobs', path: '/dashboard/all-jobs' },
-    { icon: 'solar:minimalistic-magnifer-bold-duotone', label: 'Suggested Jobs', path: '/dashboard/suggested-jobs' },
     { icon: 'solar:diskette-bold-duotone', label: 'Saved Jobs', path: '/dashboard/saved-jobs' },
     { icon: 'solar:target-bold-duotone', label: 'Applied Jobs', path: '/dashboard/applied-jobs' },
     { icon: 'solar:cloud-upload-bold-duotone', label: 'Update Personal Details', path: '/dashboard/resubmit-cv' },

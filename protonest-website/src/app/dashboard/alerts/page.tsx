@@ -269,7 +269,7 @@ const ManageAlertsPage = () => {
                             </h1>
                         </div>
                         <p className="text-[#6c6c6c] text-xs sm:text-sm font-normal font-['Montserrat'] max-w-full">
-                            Customize how you receive updates about job matches and platform notifications.
+                            Customize how you receive job alerts and platform notifications.
                         </p>
                     </div>
                 </div>

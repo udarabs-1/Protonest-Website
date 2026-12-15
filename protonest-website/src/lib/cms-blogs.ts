@@ -33,7 +33,7 @@ export interface CmsBlog {
 
 type Named = { name?: string } | string | null | undefined;
 type MediaSize = { url?: string | null } | null | undefined;
-type Media =
+export type Media =
   | { url?: string | null; blurDataURL?: string | null; sizes?: { thumbnail?: MediaSize; card?: MediaSize } | null }
   | string
   | null
@@ -66,14 +66,14 @@ type PayloadPost = {
 const absolute = (url?: string | null): string | undefined =>
   url ? (url.startsWith('http') ? url : `${CMS_URL}${url}`) : undefined;
 
-const mediaUrl = (media: Media): string | undefined =>
+export const mediaUrl = (media: Media): string | undefined =>
   media && typeof media === 'object' ? absolute(media.url) : undefined;
 
 // A smaller copy made by the CMS when the image was uploaded, or the original if there is none
-const mediaSizeUrl = (media: Media, size: 'thumbnail' | 'card'): string | undefined =>
+export const mediaSizeUrl = (media: Media, size: 'thumbnail' | 'card'): string | undefined =>
   media && typeof media === 'object' ? absolute(media.sizes?.[size]?.url) ?? mediaUrl(media) : undefined;
 
-const mediaBlur = (media: Media): string | undefined =>
+export const mediaBlur = (media: Media): string | undefined =>
   media && typeof media === 'object' && media.blurDataURL?.startsWith('data:image/') ? media.blurDataURL : undefined;
 
 /**
@@ -83,6 +83,19 @@ const mediaBlur = (media: Media): string | undefined =>
  */
 export const skipImageOptimization = (src?: string | null): boolean =>
   Boolean(src && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(src));
+
+/**
+ * Blog and Portfolio moved to /resources/blog and /resources/portfolio. Canonical URLs saved in
+ * the CMS SEO tab before the move still point at the old addresses; this points them at the new ones.
+ */
+export const moveToResources = (url?: string | null): string | undefined => {
+  const value = url?.trim();
+  if (!value) return undefined;
+  return value
+    .replace(/^(https?:\/\/[^/]+)\/blog(\/|$)/, '$1/resources/blog$2')
+    .replace(/^(https?:\/\/[^/]+)\/portfolio\/project\//, '$1/resources/portfolio/')
+    .replace(/^(https?:\/\/[^/]+)\/portfolio(\/|$)/, '$1/resources/portfolio$2');
+};
 
 const names = (items?: Named[] | null): string[] =>
   (items ?? []).flatMap((item) => (item && typeof item === 'object' && item.name ? [item.name] : []));
@@ -105,7 +118,7 @@ const toBlog = (post: PayloadPost): CmsBlog => ({
   seo_title: post.seo?.title?.trim() || undefined,
   seo_description: post.seo?.description?.trim() || undefined,
   seo_image: mediaUrl(post.seo?.image),
-  canonical_url: post.seo?.canonicalURL?.trim() || undefined,
+  canonical_url: moveToResources(post.seo?.canonicalURL),
   no_index: Boolean(post.seo?.noIndex),
   published: post._status !== 'draft',
   published_at: post.publishedAt ?? undefined,
@@ -113,7 +126,7 @@ const toBlog = (post: PayloadPost): CmsBlog => ({
   updated_at: post.updatedAt,
 });
 
-const cmsFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
+export const cmsFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`${CMS_URL}/api/${path}`, init);
   if (!response.ok) throw new Error(`CMS request failed (${response.status}): ${path}`);
   return response.json() as Promise<T>;
@@ -139,7 +152,7 @@ const getTenantId = (): Promise<string | null> => {
   return tenantIdPromise;
 };
 
-const tenantQuery = async (init?: RequestInit): Promise<string | null> => {
+export const tenantQuery = async (init?: RequestInit): Promise<string | null> => {
   const id = await getTenantId();
   init?.signal?.throwIfAborted();
   if (!id) console.error(`CMS tenant "${TENANT}" not found`);

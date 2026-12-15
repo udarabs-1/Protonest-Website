@@ -115,15 +115,15 @@ const WHY_PROTONEST = [
 const RESOURCES = [
   {
     title: "Mobile Access Control Architecture: BLE, NFC and Credential Management",
-    href: "/blog/mobile-access-control-architecture:-ble,-nfc-and-credential-management",
+    href: "/resources/blog/mobile-access-control-architecture-ble-nfc-and-credential-management",
   },
   {
     title: "Biometric Access Control Systems: What Product Teams Need to Design",
-    href: "/blog/biometric-access-control-systems:-what-product-teams-need-to-design",
+    href: "/resources/blog/biometric-access-control-systems-what-product-teams-need-to-design",
   },
   {
     title: "Which Access Credential Is Right for Your Product",
-    href: "/blog/which-access-credential-is-right-for-your-product",
+    href: "/resources/blog/which-access-credential-is-right-for-your-product",
   },
 ];
 
@@ -450,7 +450,7 @@ function ClientProof() {
             </p>
 
             <a
-              href="/portfolio/project/smart-door-lock-system-for-entryphone,-uk"
+              href="/resources/portfolio/smart-door-lock-system-for-entryphone-uk"
               className="group mt-7 inline-flex items-center gap-2 font-poppins text-[14px] font-medium text-[#5530FA]"
             >
               <span>View project</span>

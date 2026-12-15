@@ -19,7 +19,7 @@ type Props = {
 // (e.g. /blog/actuator-for-an-iot-project-:-selection-guide); the CMS slugs leave them out
 // Structured data Google uses for article results: the post and its place in the site
 const articleJsonLd = (blog: CmsBlog, description: string) => {
-    const url = blog.canonical_url || `https://protonest.co/blog/${blog.slug}`;
+    const url = blog.canonical_url || `https://protonest.co/resources/blog/${blog.slug}`;
     return {
         '@context': 'https://schema.org',
         '@graph': [
@@ -50,7 +50,7 @@ const articleJsonLd = (blog: CmsBlog, description: string) => {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
                     { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://protonest.co' },
-                    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://protonest.co/blog' },
+                    { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://protonest.co/resources/blog' },
                     { '@type': 'ListItem', position: 3, name: blog.title, item: url },
                 ],
             },
@@ -84,7 +84,7 @@ export default async function BlogDetailPage({ params }: Props) {
     }
 
     const clean = cleanSlug(slug);
-    if (clean && clean !== slug) permanentRedirect(`/blog/${clean}`);
+    if (clean && clean !== slug) permanentRedirect(`/resources/blog/${clean}`);
 
     const cache = { next: { revalidate: 60 } };
     const [blog, allBlogs] = await Promise.all([

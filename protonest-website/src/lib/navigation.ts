@@ -101,15 +101,21 @@ export const DROPDOWN_ITEMS: Record<DropdownKey, readonly DropdownItem[]> = {
   resources: [
     {
       id: "resources-blog",
-      href: "/blog",
+      href: "/resources/blog",
       label: "Blog",
       description: "Insights, trends & stories from the IoT frontier.",
     },
     {
-      id: "resources-projects",
-      href: "/portfolio",
-      label: "Projects",
-      description: "Explore our work and research conducted by our team.",
+      id: "resources-portfolio",
+      href: "/resources/portfolio",
+      label: "Portfolio",
+      description: "Client projects delivered by Protonest.",
+    },
+    {
+      id: "resources-news",
+      href: "/resources/news",
+      label: "News",
+      description: "Protonest wins, partnerships and company updates.",
     },
   ],
 };
