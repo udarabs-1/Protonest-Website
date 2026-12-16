@@ -27,15 +27,6 @@ interface CVInfo {
     file_type: string;
 }
 
-interface SuggestedJob {
-    job_id: string;
-    job_title: string;
-    category: string;
-    match_percentage: number;
-    matched_skills: string[];
-    missing_skills: string[];
-}
-
 interface FormData {
     fullName: string;
     email: string;
@@ -73,10 +64,6 @@ interface PendingJobApplication {
     jobUrl: string;
     role: string;
     timestamp: number;
-}
-
-interface ExpertiseArea {
-    [category: string]: string[];
 }
 
 const sriLankaDistricts: string[] = [
@@ -163,17 +150,10 @@ const ResubmitCVPage = () => {
     const [error, setError] = useState<string>('');
     const [success, setSuccess] = useState<string>('');
     const [hasCVUploaded, setHasCVUploaded] = useState(false);
-    const [suggestedJobs, setSuggestedJobs] = useState<SuggestedJob[]>([]);
-    const [extractedSkills, setExtractedSkills] = useState<string[]>([]);
-    const [showAnalysisModal, setShowAnalysisModal] = useState(false);
     const [showSubmissionModal, setShowSubmissionModal] = useState(false);
-    const [showJobsModal, setShowJobsModal] = useState(false);
-    const [showNoMatchModal, setShowNoMatchModal] = useState(false);
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [showErrorDialog, setShowErrorDialog] = useState<string | null>(null);
 
-    const [expertiseAreas, setExpertiseAreas] = useState<ExpertiseArea>({});
-    const [cvFullText, setCvFullText] = useState<string>('');
-    const [totalYearsExperience, setTotalYearsExperience] = useState<number>(0);
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
     const [pendingJob, setPendingJob] = useState<PendingJobApplication | null>(null);
     const [profileData, setProfileData] = useState<ProfileData>({
@@ -280,11 +260,8 @@ const ResubmitCVPage = () => {
     };
 
     const resetPage = useCallback(() => {
-        setShowJobsModal(false);
-        setShowNoMatchModal(false);
+        setShowSuccessModal(false);
         setSelectedFile(null);
-        setExtractedSkills([]);
-        setSuggestedJobs([]);
         setError('');
         setSuccess('');
         setHasAttemptedSubmit(false);
@@ -429,88 +406,18 @@ const ResubmitCVPage = () => {
         }));
     }, []);
 
-    const handleFileSelect = async (file: File) => {
-        if (file.type === 'application/pdf') {
-            setSelectedFile(file);
-            setError('');
-            setErrors(prev => ({ ...prev, cv: '' }));
-
-            setShowAnalysisModal(true);
-
-            const jwtToken = localStorage.getItem('jwtToken');
-            if (!jwtToken) {
-                setSelectedFile(null);
-                setShowAnalysisModal(false);
-                setShowErrorDialog('Please log in to analyze your CV');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('file', file);
-
-            let response;
-            try {
-                response = await fetch(`${process.env.NEXT_PUBLIC_PYTHON_URL}/analyze`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${jwtToken}`,
-                    },
-                    body: formData,
-                });
-            } catch {
-                setSelectedFile(null);
-                setShowAnalysisModal(false);
-                setShowErrorDialog('CV upload failed. Please try again.');
-                return;
-            }
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                const errorMessage = errorData.detail || errorData.message || 'CV upload failed. Please try again.';
-                setSelectedFile(null);
-                setShowAnalysisModal(false);
-                setShowErrorDialog(errorMessage);
-                return;
-            }
-
-            let data;
-            try {
-                data = await response.json();
-            } catch {
-                setSelectedFile(null);
-                setShowAnalysisModal(false);
-                setShowErrorDialog('CV upload failed. Please try again.');
-                return;
-            }
-
-            if (data.status === 'success') {
-                const expertiseAreasData = data.results.expertise_areas || {};
-                const allSkills: string[] = [];
-                Object.values(expertiseAreasData).forEach((skills: string[] | unknown) => {
-                    if (Array.isArray(skills)) {
-                        allSkills.push(...skills);
-                    }
-                });
-
-                setExtractedSkills(allSkills);
-                setExpertiseAreas(expertiseAreasData);
-                setSuggestedJobs(data.results.suggested_jobs || []);
-                setCvFullText(data.results.cv_full_text || '');
-                setTotalYearsExperience(data.results.total_years_experience || 0);
-
-                console.log(`✅ CV analyzed: ${allSkills.length} skills, ${(data.results.suggested_jobs || []).length} jobs (70%+ match)`);
-
-                setTimeout(() => {
-                    setShowAnalysisModal(false);
-                }, 2000);
-            } else {
-                setSelectedFile(null);
-                setShowAnalysisModal(false);
-                setShowErrorDialog('CV upload failed. Please try again.');
-            }
-        } else {
+    const handleFileSelect = (file: File) => {
+        if (file.type !== 'application/pdf') {
             setShowErrorDialog('Please select a PDF file only.');
+            return;
         }
+        if (file.size > 5 * 1024 * 1024) {
+            setShowErrorDialog('File must be smaller than 5MB.');
+            return;
+        }
+        setSelectedFile(file);
+        setError('');
+        setErrors(prev => ({ ...prev, cv: '' }));
     };
 
     const handleDragOver = (e: React.DragEvent) => {
@@ -570,15 +477,6 @@ const ResubmitCVPage = () => {
             const submitData = new FormData();
             submitData.append('cv', selectedFile!);
 
-            submitData.append('skip_analysis', 'true');
-            submitData.append('already_analyzed', 'true');
-
-            submitData.append('skills', JSON.stringify(extractedSkills));
-            submitData.append('expertiseAreas', JSON.stringify(expertiseAreas));
-            submitData.append('suggestedJobs', JSON.stringify(suggestedJobs));
-            submitData.append('cvFullText', cvFullText);
-            submitData.append('totalYearsExperience', totalYearsExperience.toString());
-
             if (!hasCVUploaded) {
                 submitData.append('fullName', formData.fullName);
                 submitData.append('email', formData.email);
@@ -604,17 +502,7 @@ const ResubmitCVPage = () => {
             const data = await response.json();
 
             if (response.ok && data.status === 'success') {
-                const cvData = data.data;
-
-                if (cvData.skills) {
-                    setExtractedSkills(cvData.skills);
-                }
-
-                if (cvData.suggested_jobs) {
-                    setSuggestedJobs(cvData.suggested_jobs);
-                }
-
-                setSuccess('CV updated successfully!');
+                setSuccess(hasCVUploaded ? 'CV updated successfully!' : 'CV submitted successfully!');
                 await fetchCVInfo();
 
                 setTimeout(() => {
@@ -629,10 +517,8 @@ const ResubmitCVPage = () => {
                         }));
 
                         window.location.replace(pendingJob.jobUrl);
-                    } else if (cvData.suggested_jobs && cvData.suggested_jobs.length > 0) {
-                        setShowJobsModal(true);
                     } else {
-                        setShowNoMatchModal(true);
+                        setShowSuccessModal(true);
                     }
                 }, 3000);
             } else {
@@ -826,19 +712,6 @@ const ResubmitCVPage = () => {
         </div>
     );
 
-    const AnalysisModal = () => (
-        <ModalWrapper>
-            <div className="flex flex-col items-center justify-center gap-4 sm:gap-6 md:gap-8 px-4 h-full">
-                <div className="flex items-center justify-center">
-                    <LoadingSpinner />
-                </div>
-                <div className="text-center text-[#6c6c6c] text-sm sm:text-base md:text-lg font-normal font-poppins leading-[25px] sm:leading-[28px] md:leading-[30px]">
-                    Thanks for uploading your CV!<br />Parsing your CV to match your areas of expertise
-                </div>
-            </div>
-        </ModalWrapper>
-    );
-
     const SubmissionModal = () => (
         <ModalWrapper>
             <div className="flex flex-col items-center justify-center gap-4 sm:gap-6 md:gap-8 px-4 h-full">
@@ -849,148 +722,24 @@ const ResubmitCVPage = () => {
                     {pendingJob ? (
                         <>Thanks for submitting your updated CV!<br />Processing your submission for {pendingJob.jobTitle}...</>
                     ) : hasCVUploaded ? (
-                        <>Thanks for submitting your updated CV!<br />Processing your submission and finding matching roles...</>
+                        <>Thanks for submitting your updated CV!<br />Processing your submission...</>
                     ) : (
-                        <>Thanks for submitting your CV!<br />Adding you to our talent pool and finding matching roles...</>
+                        <>Thanks for submitting your CV!<br />Adding you to our talent pool...</>
                     )}
                 </div>
             </div>
         </ModalWrapper>
     );
 
-    const JobsModal = () => {
-        const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-            if (e.target === e.currentTarget) {
-                resetPage();
-            }
-        };
-
-        return (
-            <ModalWrapper
-                onBackdropClick={handleBackdropClick}
-                className="w-full max-w-[320px] sm:max-w-[480px] md:max-w-[640px] lg:max-w-[800px] xl:max-w-[1117px] max-h-[90vh] overflow-y-auto"
-            >
-                <div className="p-4 sm:p-6 md:p-8">
-                    <div className="flex justify-center mb-6">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 flex items-center justify-center gradient-icon">
-                            <Icon icon="solar:check-circle-bold-duotone" className="w-full h-full" />
-                        </div>
-                    </div>
-
-                    <div className="text-center text-[#6c6c6c] text-lg sm:text-xl md:text-[25px] font-normal font-poppins leading-[30px] mb-6 sm:mb-8 md:mb-10">
-                        {hasCVUploaded ? (
-                            <>Your CV has been updated successfully!<br />Here are recommended roles based on your updated CV</>
-                        ) : (
-                            <>Welcome to our talent pool!<br />Based on your CV, we recommend the following roles</>
-                        )}
-                    </div>
-
-                    {suggestedJobs && suggestedJobs.length > 0 ? (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 md:gap-10">
-                            {suggestedJobs.map((job, index) => (
-                                <div key={index} className="flex flex-col justify-start items-center gap-4 sm:gap-6 p-4 rounded-lg">
-                                    <div className="text-center text-[#6c6c6c] text-lg sm:text-xl md:text-[25px] font-normal font-poppins leading-[30px] min-h-[60px] flex items-center">
-                                        {job.job_title}
-                                    </div>
-                                    <div className="text-center">
-                                        <span className="text-[#6c6c6c] text-base sm:text-lg font-normal font-poppins leading-[30px]">Good Fit<br /></span>
-                                        <span className="text-[#6c6c6c] text-base sm:text-lg font-medium font-poppins leading-[30px]">
-                                            {job.match_percentage}% Match
-                                        </span>
-                                    </div>
-                                    <div className="w-full max-w-[261px]">
-                                        <button
-                                            className="w-full h-[45px] sm:h-[48px] md:h-[51px] px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-l from-[#5530fa] to-[#f51da5] rounded-[57px] flex justify-center items-center cursor-pointer transition-all duration-200 hover:opacity-90 active:scale-95"
-                                            onClick={() => {
-                                                resetPage();
-                                                router.push(`/jobs/view/${job.job_id}`);
-                                            }}
-                                        >
-                                            <span className="text-center text-white text-sm sm:text-base font-semibold font-montserrat">View Suggested Job</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center text-[#6c6c6c] text-lg font-normal font-poppins leading-[30px] py-8">
-                            No matching jobs found at the moment.
-                        </div>
-                    )}
-                    <div className="text-center text-[#6c6c6c] text-base font-normal font-poppins leading-[30px] mt-6 sm:mt-8 md:mt-10">
-                        Check all available jobs for you!
-                    </div>
-                    <div className="flex justify-center mt-4 gap-3">
-                        <button
-                            className="w-full max-w-[264px] h-[45px] sm:h-[48px] md:h-[51px] px-4 sm:px-6 py-2 sm:py-3 rounded-[57px] gradient-border flex justify-center items-center cursor-pointer transition-all duration-200 hover:bg-[#5530fa]/10 active:scale-95"
-                            onClick={() => {
-                                resetPage();
-                                router.push('/dashboard');
-                            }}
-                        >
-                            <span className="text-center text-[#4d4d4d] text-sm sm:text-base font-medium font-poppins">View All Available Jobs</span>
-                        </button>
-                    </div>
-                </div>
-            </ModalWrapper>
-        );
-    };
-
-    const NoMatchModal = () => {
-        const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-            if (e.target === e.currentTarget) {
-                resetPage();
-            }
-        };
-
-        return (
-            <ModalWrapper
-                onBackdropClick={handleBackdropClick}
-                className="w-full max-w-[320px] sm:max-w-[480px] md:max-w-[600px] lg:max-w-[700px] xl:max-w-[833px]"
-            >
-                <div className="p-6 sm:p-8 md:p-10">
-                    <div className="flex flex-col items-center justify-center gap-4 sm:gap-6 md:gap-8">
-                        <div className="flex justify-center">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 flex items-center justify-center gradient-icon">
-                                <Icon icon="solar:check-circle-bold-duotone" className="w-full h-full" />
-                            </div>
-                        </div>
-
-                        <div className="text-center text-[#6c6c6c] text-lg sm:text-xl md:text-[25px] font-normal font-poppins leading-[30px]">
-                            {hasCVUploaded ? 'Your CV has been updated successfully!' : 'Welcome to our talent pool!'}
-                        </div>
-                        <div className="text-center text-[#6c6c6c] text-base sm:text-lg font-normal font-poppins leading-[25px] sm:leading-[28px] md:leading-[30px] px-2">
-                            We couldn&apos;t find matching roles right now, but don&apos;t worry!<br />
-                            We&apos;ll contact you when something opens up that fits your profile.
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-4 w-full max-w-[500px] mt-4">
-                            <button
-                                className="flex-1 h-[45px] sm:h-[48px] md:h-[51px] px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-l from-[#5530fa] to-[#f51da5] rounded-[57px] flex justify-center items-center cursor-pointer transition-all duration-200 hover:opacity-90 active:scale-95"
-                                onClick={() => {
-                                    resetPage();
-                                    router.push('/dashboard');
-                                }}
-                            >
-                                <span className="text-center text-white text-sm sm:text-base font-semibold font-montserrat">Go to Dashboard</span>
-                            </button>
-                            <button
-                                className="flex-1 h-[45px] sm:h-[48px] md:h-[51px] px-4 sm:px-6 py-2 sm:py-3 rounded-[57px] border border-[#5530fa] flex justify-center items-center cursor-pointer transition-all duration-200 hover:bg-[#5530fa]/10 active:scale-95"
-                                onClick={() => {
-                                    setShowNoMatchModal(false);
-                                    setSelectedFile(null);
-                                    setExtractedSkills([]);
-                                    if (fileInputRef.current) fileInputRef.current.click();
-                                }}
-                            >
-                                <span className="text-center text-[#4d4d4d] text-sm sm:text-base font-medium font-poppins">Re-Upload CV</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </ModalWrapper>
-        );
-    };
+    const SuccessModal = () => (
+        <ModalWrapper>
+            <div className="p-6 sm:p-8 md:p-10 h-full flex flex-col items-center justify-center gap-6 text-center">
+                <Icon icon="solar:check-circle-bold-duotone" className="w-20 h-20 text-[#5530fa]" />
+                <h2 className="text-[#6c6c6c] text-xl sm:text-[25px] font-poppins">{hasCVUploaded ? 'CV updated successfully!' : 'CV submitted successfully!'}</h2>
+                <button onClick={() => { resetPage(); router.push('/dashboard'); }} className="px-6 py-3 bg-gradient-to-r from-[#5530fa] to-[#f51da5] rounded-[57px] text-white font-semibold font-montserrat">Go to Dashboard</button>
+            </div>
+        </ModalWrapper>
+    );
 
     return (
         <DashboardLayout breadcrumbItems={breadcrumbItems} profileImage={profileData.profileImage}>
@@ -1506,7 +1255,6 @@ const ResubmitCVPage = () => {
                                             });
                                             setWorkFunctionSearch('');
                                             setSelectedFile(null);
-                                            setExtractedSkills([]);
                                             setErrors({});
                                             setHasAttemptedSubmit(false);
                                         }}
@@ -1529,10 +1277,8 @@ const ResubmitCVPage = () => {
                 )}
             </div>
 
-            {showAnalysisModal && <AnalysisModal />}
             {showSubmissionModal && <SubmissionModal />}
-            {showJobsModal && <JobsModal />}
-            {showNoMatchModal && <NoMatchModal />}
+            {showSuccessModal && <SuccessModal />}
             {showErrorDialog && <ErrorDialog message={showErrorDialog} onClose={() => window.location.reload()} />}
         </DashboardLayout>
     );
