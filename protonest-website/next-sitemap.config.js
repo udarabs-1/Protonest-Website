@@ -16,6 +16,9 @@ module.exports = {
         '/unsubscribe',
         '/careers/opengraph-image.jpg',
         '/industries/access-control',  // Added via additionalPaths with custom priority/changefreq
+        '/resources/news/preview/*',  // Editors' draft previews
+        '/blog',  // Served at /resources/blog (see next.config.ts); added below
+        '/portfolio',  // Served at /resources/portfolio; added below
     ],
     additionalPaths: async () => [
         {
@@ -23,14 +26,17 @@ module.exports = {
             changefreq: 'monthly',
             priority: 0.9,
         },
+        { loc: 'https://protonest.co/resources/blog', changefreq: 'weekly', priority: 0.8 },
+        { loc: 'https://protonest.co/resources/portfolio', changefreq: 'monthly', priority: 0.8 },
     ],
     robotsTxtOptions: {
-        // Blog posts from the CMS (src/app/server-sitemap.xml/route.ts)
+        // Blog posts, portfolio and news from the CMS (src/app/server-sitemap.xml/route.ts)
         additionalSitemaps: ['https://protonest.co/server-sitemap.xml'],
         policies: [
             { userAgent: '*', allow: '/' },
             { userAgent: '*', disallow: '/private/' },
             { userAgent: '*', disallow: '/incomplete/*' }, // Block search engines
+            { userAgent: '*', disallow: '/resources/news/preview/' }, // Editors' draft previews
         ],
     },
 };

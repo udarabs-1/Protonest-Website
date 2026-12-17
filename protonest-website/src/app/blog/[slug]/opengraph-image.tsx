@@ -172,7 +172,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
                         }}
                     >
                         <div style={{ fontSize: 32, color: '#6c6c6c', fontWeight: '500', fontFamily: 'Poppins' }}>
-                            Read more at protonest.co/blog
+                            Read more at protonest.co/resources/blog
                         </div>
                     </div>
                 </div>

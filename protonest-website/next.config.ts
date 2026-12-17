@@ -50,6 +50,24 @@ const nextConfig: NextConfig = {
         destination: '/',
         permanent: true,
       },
+      // Blog and Portfolio moved under /resources (like /resources/news). Old links keep working.
+      { source: '/blog', destination: '/resources/blog', permanent: true },
+      { source: '/blog/:path*', destination: '/resources/blog/:path*', permanent: true },
+      { source: '/portfolio', destination: '/resources/portfolio', permanent: true },
+      { source: '/portfolio/project/:slug', destination: '/resources/portfolio/:slug', permanent: true },
+      { source: '/portfolio/:path*', destination: '/resources/portfolio', permanent: true },
+    ];
+  },
+  // The pages still live in src/app/blog and src/app/portfolio; these serve them at the new
+  // addresses. (Redirects above only apply to what the visitor typed, not to these.)
+  async rewrites() {
+    return [
+      { source: '/resources/blog', destination: '/blog' },
+      // Everything except /resources/blog/preview/..., the editors' draft preview (a real route that
+      // a rewrite would otherwise hide, since rewrites are checked before dynamic routes)
+      { source: '/resources/blog/:path((?!preview(?:/|$)).*)', destination: '/blog/:path' },
+      { source: '/resources/portfolio', destination: '/portfolio' },
+      { source: '/resources/portfolio/:slug', destination: '/portfolio/project/:slug' },
     ];
   },
   images: {

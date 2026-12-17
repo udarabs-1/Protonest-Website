@@ -112,7 +112,7 @@ const NewsAndBlogs = ({
       </div>
 
       <div className="my-20 text-center px-4">
-        <Link href="/blog">
+        <Link href="/resources/blog">
           <button className="w-[160px] sm:w-[180px] h-[45px] lg:h-[50px] gradient-button font-poppins text-[14px] lg:text-[15px] xl:text-[16px]">
             View All Articles
           </button>
@@ -137,7 +137,7 @@ const BlogCard = ({
 
   return (
     <Link
-      href={`/blog/${blog.slug}`}
+      href={`/resources/blog/${blog.slug}`}
       className="block h-full w-full max-w-[380px] rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5530FA] focus-visible:ring-offset-4"
     >
       <article

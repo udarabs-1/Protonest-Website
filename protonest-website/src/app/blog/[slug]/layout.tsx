@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         if (blog) {
             const title = blog.seo_title || `${blog.title} | Protonest Blog`;
             const description = blog.seo_description || blog.excerpt || extractExcerpt(blog.content);
-            const canonical = blog.canonical_url || `https://protonest.co/blog/${blog.slug}`;
+            const canonical = blog.canonical_url || `https://protonest.co/resources/blog/${blog.slug}`;
             const image = blog.seo_image || blog.cover_image || DEFAULT_IMAGE;
             const tags = [...(blog.categories || []), ...(blog.keywords || [])];
 
@@ -70,7 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: 'Blog Post - Protonest',
         description: 'Read insightful IoT articles and engineering updates from Protonest.',
         alternates: {
-            canonical: `https://protonest.co/blog/${slug}`,
+            canonical: `https://protonest.co/resources/blog/${slug}`,
         },
     };
 }

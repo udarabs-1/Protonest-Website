@@ -22,19 +22,6 @@ interface Application {
     updated_at: string;
 }
 
-interface Job {
-    id: string;
-    title: string;
-    location: string;
-    type: string;
-    description: string;
-    requirements: string[];
-    postedDate?: string;
-    applicationDeadline?: string;
-    experience?: string;
-    category?: string;
-}
-
 interface User {
     id: string;
     first_name: string;
@@ -55,33 +42,6 @@ interface ProfileData {
     jobUpdates: boolean;
     newsletter: boolean;
     isGoogleUser?: boolean;
-}
-
-interface SuggestedJob {
-    category: string;
-    job_id: string;
-    job_title: string;
-    match_percentage: number;
-    matched_skills: string[];
-    missing_skills: string[];
-}
-
-interface PublicJobResponse {
-    id: string;
-    title: string;
-    location: string;
-    posted: string;
-    type: string;
-    deadline: string;
-    experience: string;
-    category: string;
-    description: string;
-    responsibilities: string[] | null;
-    requirements: string[] | null;
-    overview: string;
-    status: string;
-    created_by: string;
-    created_at: string;
 }
 
 const categoryToSlugMap: { [key: string]: string } = {
@@ -126,7 +86,6 @@ const Dashboard = () => {
     const [savedJobsCount, setSavedJobsCount] = useState(0);
     const [appliedJobsCount, setAppliedJobsCount] = useState(0);
     const [applications, setApplications] = useState<Application[]>([]);
-    const [suggestedJobs, setSuggestedJobs] = useState<Job[]>([]);
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [showIncompleteAccountModal, setShowIncompleteAccountModal] = useState(false);
@@ -283,45 +242,6 @@ const Dashboard = () => {
                         })
                     );
                     setApplications(enrichedApplications);
-                }
-
-                const suggestedResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/cv/suggested-jobs`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-
-                if (suggestedResponse.ok) {
-                    const suggestedData = await suggestedResponse.json();
-                    const suggestedJobsList: SuggestedJob[] = suggestedData.data.suggested_jobs || [];
-
-                    const jobDetailsPromises = suggestedJobsList.map(async (suggestedJob: SuggestedJob) => {
-                        try {
-                            const jobResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/public/jobs/${suggestedJob.job_id}`);
-                            if (jobResponse.ok) {
-                                const jobData = await jobResponse.json();
-                                const publicJob: PublicJobResponse = jobData.data;
-
-                                return {
-                                    id: publicJob.id,
-                                    title: publicJob.title,
-                                    location: publicJob.location,
-                                    type: publicJob.type,
-                                    description: publicJob.description,
-                                    requirements: publicJob.requirements || [],
-                                    postedDate: publicJob.created_at,
-                                    applicationDeadline: publicJob.deadline,
-                                    experience: publicJob.experience,
-                                    category: publicJob.category
-                                };
-                            }
-                        } catch {
-                        }
-                        return null;
-                    });
-
-                    const jobDetails = await Promise.all(jobDetailsPromises);
-                    setSuggestedJobs(jobDetails.filter(job => job !== null) as Job[]);
                 }
 
                 const empRes = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/employees/me`, {

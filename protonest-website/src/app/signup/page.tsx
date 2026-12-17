@@ -138,6 +138,23 @@ const CustomCheckbox = ({
     </button>
 );
 
+// Password policy (keep in sync with the backend SignUp validation)
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 64;
+const PASSWORD_RULES: { label: string; test: (value: string) => boolean }[] = [
+    { label: `${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters`, test: (v) => v.length >= PASSWORD_MIN_LENGTH && v.length <= PASSWORD_MAX_LENGTH },
+    { label: 'One uppercase letter (A-Z)', test: (v) => /[A-Z]/.test(v) },
+    { label: 'One lowercase letter (a-z)', test: (v) => /[a-z]/.test(v) },
+    { label: 'One number (0-9)', test: (v) => /[0-9]/.test(v) },
+    { label: 'One special character (e.g. !@#$%)', test: (v) => /[^\p{L}\p{N}\s]/u.test(v) },
+];
+
+const getPasswordStrength = (passedCount: number): { label: 'Weak' | 'Medium' | 'Strong'; barClass: string; textClass: string; width: string } => {
+    if (passedCount === PASSWORD_RULES.length) return { label: 'Strong', barClass: 'bg-green-500', textClass: 'text-green-600', width: 'w-full' };
+    if (passedCount >= 3) return { label: 'Medium', barClass: 'bg-yellow-400', textClass: 'text-yellow-600', width: 'w-2/3' };
+    return { label: 'Weak', barClass: 'bg-red-500', textClass: 'text-red-500', width: 'w-1/3' };
+};
+
 export default function SignUp() {
     const [showPassword, setShowPassword] = useState<boolean>(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
@@ -522,8 +539,8 @@ export default function SignUp() {
             setError('Please fill in all required fields');
             return false;
         }
-        if (password.length < 8) {
-            setError('Password must be at least 8 characters');
+        if (!PASSWORD_RULES.every(rule => rule.test(password))) {
+            setError('Password does not meet all the requirements listed below the password field');
             return false;
         }
         if (password !== confirmPassword) {
@@ -625,14 +642,23 @@ export default function SignUp() {
         }
     }, [firstName, lastName, email, password, confirmPassword, jobUpdates, newsletter, apiConfig.apiUrl]);
 
+    const passwordChecks = useMemo(
+        () => PASSWORD_RULES.map(rule => ({ label: rule.label, met: rule.test(password) })),
+        [password]
+    );
+    const passedPasswordChecks = passwordChecks.filter(check => check.met).length;
+    const isPasswordStrong = passedPasswordChecks === PASSWORD_RULES.length;
+    const passwordStrength = getPasswordStrength(passedPasswordChecks);
+
     const isFormValid = useMemo(() => {
         return email.trim() !== '' &&
             password.trim() !== '' &&
             confirmPassword.trim() !== '' &&
             firstName.trim() !== '' &&
             lastName.trim() !== '' &&
-            agreedToTerms;
-    }, [email, password, confirmPassword, firstName, lastName, agreedToTerms]);
+            agreedToTerms &&
+            isPasswordStrong;
+    }, [email, password, confirmPassword, firstName, lastName, agreedToTerms, isPasswordStrong]);
 
 
     return (
@@ -834,8 +860,9 @@ export default function SignUp() {
                         <div className="relative">
                             <input
                                 type={showPassword ? "text" : "password"}
-                                placeholder="Password (8+ characters)"
+                                placeholder="Password"
                                 value={password}
+                                maxLength={PASSWORD_MAX_LENGTH}
                                 onChange={handlePasswordChange}
                                 className="w-full h-12 px-5 pr-11 bg-gray-50 rounded-full border border-gray-200 text-gray-600 text-sm font-medium font-['Poppins'] focus:outline-none focus:border-[#5530FA]/50 focus:bg-white transition-colors"
                                 required
@@ -846,11 +873,31 @@ export default function SignUp() {
                             </button>
                         </div>
 
+                        {password && (
+                            <div className="px-2 -mt-1 space-y-2" aria-live="polite">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                                        <div className={`h-full rounded-full transition-all ${passwordStrength.barClass} ${passwordStrength.width}`} />
+                                    </div>
+                                    <span className={`text-xs font-medium font-['Poppins'] ${passwordStrength.textClass}`}>{passwordStrength.label}</span>
+                                </div>
+                                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                                    {passwordChecks.map(check => (
+                                        <li key={check.label} className={`flex items-center gap-1.5 text-xs font-['Poppins'] ${check.met ? 'text-green-600' : 'text-gray-400'}`}>
+                                            {check.met ? <Check size={12} /> : <span className="inline-block w-3 text-center">•</span>}
+                                            {check.label}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
                         <div className="relative">
                             <input
                                 type={showConfirmPassword ? "text" : "password"}
                                 placeholder="Re-enter password"
                                 value={confirmPassword}
+                                maxLength={PASSWORD_MAX_LENGTH}
                                 onChange={handleConfirmPasswordChange}
                                 className="w-full h-12 px-5 pr-11 bg-gray-50 rounded-full border border-gray-200 text-gray-600 text-sm font-medium font-['Poppins'] focus:outline-none focus:border-[#5530FA]/50 focus:bg-white transition-colors"
                                 required
