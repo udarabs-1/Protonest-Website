@@ -62,12 +62,14 @@ export interface PortfolioItem {
   seo_image?: string;
   canonical_url?: string;
   no_index?: boolean;
+  /** False for an unpublished draft (only seen in the editors' preview) */
+  published: boolean;
   published_at?: string;
   created_at: string;
   updated_at: string;
 }
 
-type PayloadProject = {
+export type PayloadProject = {
   id: string;
   title: string;
   slug: string;
@@ -87,6 +89,7 @@ type PayloadProject = {
   featured?: boolean | null;
   order?: number | null;
   publishedAt?: string | null;
+  _status?: 'draft' | 'published' | null;
   createdAt: string;
   updatedAt: string;
   seo?: {
@@ -129,7 +132,7 @@ const APPROVED_LOGOS: [RegExp, string][] = [
 
 const approvedLogo = (client?: string) => (client ? APPROVED_LOGOS.find(([name]) => name.test(client))?.[1] : undefined);
 
-const toItem = (doc: PayloadProject): PortfolioItem => {
+export const toItem = (doc: PayloadProject): PortfolioItem => {
   const { facts, body } = splitProjectFacts(doc.content_html ?? '');
   const country = countryOf(doc.country?.trim() || facts.country);
   const client = doc.client?.trim() || facts.client;
@@ -165,6 +168,7 @@ const toItem = (doc: PayloadProject): PortfolioItem => {
     seo_image: mediaUrl(doc.seo?.image),
     canonical_url: moveToResources(doc.seo?.canonicalURL),
     no_index: Boolean(doc.seo?.noIndex),
+    published: doc._status !== 'draft',
     published_at: doc.publishedAt ?? undefined,
     created_at: doc.publishedAt ?? doc.createdAt,
     updated_at: doc.updatedAt,

@@ -40,7 +40,7 @@ export type Media =
   | undefined;
 type Author = { name?: string; role?: string | null; photo?: Media } | string | null | undefined;
 
-type PayloadPost = {
+export type PayloadPost = {
   id: string;
   title: string;
   slug: string;
@@ -100,7 +100,7 @@ export const moveToResources = (url?: string | null): string | undefined => {
 const names = (items?: Named[] | null): string[] =>
   (items ?? []).flatMap((item) => (item && typeof item === 'object' && item.name ? [item.name] : []));
 
-const toBlog = (post: PayloadPost): CmsBlog => ({
+export const toBlog = (post: PayloadPost): CmsBlog => ({
   id: post.id,
   title: post.title,
   slug: post.slug,
