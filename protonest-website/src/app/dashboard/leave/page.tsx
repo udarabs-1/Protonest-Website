@@ -115,6 +115,13 @@ export default function EmployeeLeavePage() {
         return merged;
     };
 
+    const getAvailablePaidBalances = (bals: LeaveBalance[]) => getMergedBalances(bals)
+        .filter(bal => ['annual', 'sick', 'casual'].includes(bal.leave_type) && bal.remaining > 0);
+
+    const unpaidTaken = history
+        .filter(leave => leave.leave_type === 'unpaid' && leave.status === 'approved' && new Date(leave.start_date).getUTCFullYear() === new Date().getFullYear())
+        .reduce((total, leave) => total + leave.days, 0);
+
     const checkAuthAndFetch = useCallback(async () => {
         if (isUserTokenExpired()) {
             router.push('/signin');
@@ -197,7 +204,7 @@ export default function EmployeeLeavePage() {
                 setShowApplyModal(false);
                 setEditingLeaveId(null);
                 setOverlayLoading(false);
-                const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' });
+                const firstWithBalance = getAvailablePaidBalances(balances)[0]; setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' });
                 checkAuthAndFetch();
             } else {
                 setOverlayLoading(false);
@@ -281,7 +288,7 @@ export default function EmployeeLeavePage() {
                         <p className="text-sm text-gray-500 mt-1">View your balances and apply for time off.</p>
                     </div>
                     <button
-                        onClick={() => { const firstWithBalance = getMergedBalances(balances).find(b => b.leave_type !== 'unpaid' && b.remaining > 0); setEditingLeaveId(null); setApplyError(null); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' }); setShowApplyModal(true); }}
+                        onClick={() => { const firstWithBalance = getAvailablePaidBalances(balances)[0]; setEditingLeaveId(null); setApplyError(null); setApplyForm({ leave_type: employeeStatus === 'pre_boarding' ? 'unpaid' : (firstWithBalance ? firstWithBalance.leave_type : 'unpaid'), start_date: '', end_date: '', reason: '', half_day: false, half_day_period: '' }); setShowApplyModal(true); }}
                         className="px-6 py-2.5 bg-gradient-to-r from-[#5530FA] to-[#F51DA5] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-md"
                     >
                         Apply for Leave
@@ -302,17 +309,23 @@ export default function EmployeeLeavePage() {
                 <div className="mb-6">
                     <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Leaves Taken</h2>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {balances.length === 0 ? (
+                        {balances.length === 0 && unpaidTaken === 0 ? (
                             <div className="col-span-full p-4 text-center text-gray-500 bg-white rounded-2xl shadow-sm border border-gray-100">
                                 No leave data found for current year.
                             </div>
                         ) : (
-                            getMergedBalances(balances).map(bal => (
-                                <div key={bal.leave_type} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col items-center justify-center text-center">
-                                    <div className="text-2xl font-bold text-gray-900">{bal.used}</div>
-                                    <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-1">{formatLeaveType(bal.leave_type)}</div>
+                            <>
+                                {getMergedBalances(balances).filter(bal => bal.leave_type !== 'unpaid').map(bal => (
+                                    <div key={bal.leave_type} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col items-center justify-center text-center">
+                                        <div className="text-2xl font-bold text-gray-900">{bal.used}</div>
+                                        <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-1">{formatLeaveType(bal.leave_type)}</div>
+                                    </div>
+                                ))}
+                                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 flex flex-col items-center justify-center text-center">
+                                    <div className="text-2xl font-bold text-gray-900">{unpaidTaken}</div>
+                                    <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-1">Unpaid Leave</div>
                                 </div>
-                            ))
+                            </>
                         )}
                     </div>
                 </div>
@@ -455,9 +468,7 @@ export default function EmployeeLeavePage() {
                                         <option value="unpaid">Unpaid Leave</option>
                                     ) : (
                                         <>
-                                            {getMergedBalances(balances)
-                                                .filter(b => b.leave_type !== 'unpaid' && b.remaining > 0)
-                                                .map(b => (
+                                            {getAvailablePaidBalances(balances).map(b => (
                                                     <option key={b.leave_type} value={b.leave_type}>
                                                         {formatLeaveType(b.leave_type)} (Remaining: {b.remaining})
                                                     </option>
