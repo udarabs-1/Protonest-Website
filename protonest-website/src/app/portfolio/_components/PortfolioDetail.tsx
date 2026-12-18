@@ -12,7 +12,7 @@ import FeaturedTestimonial from "@/app/components/featured-testimonial";
 import { enhanceArticleHtml } from "@/lib/article-html";
 import { BLOG_EDGE_PADDING } from "@/lib/blog-layout";
 import { CMS_URL, skipImageOptimization } from "@/lib/cms-blogs";
-import { getPortfolio, getPortfolioItem, INDUSTRIES } from "@/lib/cms-portfolio";
+import { getPortfolio, getPortfolioItem, INDUSTRIES, type PortfolioItem } from "@/lib/cms-portfolio";
 import { STYLE } from "@/lib/site-styles";
 import CountryFlag from "./CountryFlag";
 import { itemExcerpt, itemHref, logoHeightClass, removeSection, WORDMARK_LOGO } from "./portfolio-ui";
@@ -54,11 +54,12 @@ const Fact = ({ label, children }: { label: string; children: React.ReactNode })
   </div>
 );
 
-export default async function PortfolioDetail({ slug }: { slug: string }) {
-  const item = await getPortfolioItem("project", slug, fetchInit);
+// `previewItem`: an unpublished draft shown in the editors' preview (resources/portfolio/preview)
+export default async function PortfolioDetail({ slug, previewItem }: { slug?: string; previewItem?: PortfolioItem }) {
+  const item = previewItem ?? (slug ? await getPortfolioItem("project", slug, fetchInit) : null);
   if (!item) notFound();
   // Old links had commas in the slug; send them to the clean address
-  if (item.slug !== decodeURIComponent(slug)) permanentRedirect(itemHref(item.slug));
+  if (!previewItem && slug && item.slug !== decodeURIComponent(slug)) permanentRedirect(itemHref(item.slug));
 
   // The approved "Client Success Stories" quote and video (home page) belongs to Entryphone. It is
   // shown once, below the text, so the text's own "Client Testimonial" section is left out there.

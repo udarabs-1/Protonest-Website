@@ -3,7 +3,6 @@
 
 import {
   cmsFetch,
-  CMS_URL,
   mediaBlur,
   mediaSizeUrl,
   mediaUrl,
@@ -11,10 +10,11 @@ import {
   type CmsBlog,
   type Media,
 } from './cms-blogs';
+import { fetchPreviewDoc } from './preview';
 
 export type CmsNews = CmsBlog;
 
-type PayloadNews = {
+export type PayloadNews = {
   id: string;
   title: string;
   slug: string;
@@ -79,17 +79,8 @@ export const getCmsNewsItem = async (slug: string, init?: RequestInit): Promise<
   return docs[0] ? toNews(docs[0]) : null;
 };
 
-/**
- * The latest draft of a News article, for the editors' preview. Server only: it sends the
- * shared NEWS_PREVIEW_SECRET to the CMS, which then returns the unpublished version.
- */
+/** The latest draft of a News article, for the editors' preview (see lib/preview.ts). Server only. */
 export const getCmsNewsPreview = async (id: string): Promise<CmsNews | null> => {
-  const secret = process.env.NEWS_PREVIEW_SECRET;
-  if (!secret) return null;
-  const res = await fetch(`${CMS_URL}/api/news/preview/${encodeURIComponent(id)}`, {
-    headers: { 'x-preview-secret': secret },
-    cache: 'no-store',
-  });
-  if (!res.ok) return null;
-  return toNews((await res.json()) as PayloadNews);
+  const doc = await fetchPreviewDoc<PayloadNews>('news', id);
+  return doc ? toNews(doc) : null;
 };

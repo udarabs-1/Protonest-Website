@@ -63,7 +63,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: '/resources/blog', destination: '/blog' },
-      { source: '/resources/blog/:path*', destination: '/blog/:path*' },
+      // Everything except /resources/blog/preview/..., the editors' draft preview (a real route that
+      // a rewrite would otherwise hide, since rewrites are checked before dynamic routes)
+      { source: '/resources/blog/:path((?!preview(?:/|$)).*)', destination: '/blog/:path' },
       { source: '/resources/portfolio', destination: '/portfolio' },
       { source: '/resources/portfolio/:slug', destination: '/portfolio/project/:slug' },
     ];
